@@ -1,0 +1,85 @@
+@import "tailwindcss";
+
+/*
+ * 모아잡 디자인 토큰
+ * 색과 글꼴은 여기서만 정의하고, 컴포넌트에서는 이름(bg-primary, text-ink 등)으로 씁니다.
+ * DESIGN.md가 생기면 그 값과 맞춰 주세요.
+ */
+@theme {
+  /* 글꼴 */
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-logo: "Poppins", var(--font-sans);
+
+  /* 포인트 */
+  --color-primary: #3b5bdb;
+  --color-primary-strong: #2f48b5;
+  --color-primary-soft: #edf2ff;
+
+  /* 글자 */
+  --color-ink: #191f28;
+  --color-ink-700: #333d4b;
+  --color-ink-sub: #4e5968;
+  --color-ink-muted: #6b7684;
+  --color-ink-faint: #8b95a1;
+
+  /* 선과 바탕 */
+  --color-line: #e5e8eb;
+  --color-line-soft: #eef0f3;
+  --color-line-strong: #b0b8c1;
+  --color-fill: #f2f4f6;
+  --color-surface: #f9fafb;
+
+  /* 상태 */
+  --color-urgent: #b3470a;
+  --color-urgent-soft: #fff4eb;
+  --color-alert: #f04452;
+
+  /* 로고 */
+  --color-logo-dot: #4dd4ac;
+
+  /* 바로가기·회사 아이콘용 색 (바탕 / 아이콘) */
+  --color-tint-blue: #edf2ff;
+  --color-tint-blue-fg: #3b5bdb;
+  --color-tint-green: #e6f7f3;
+  --color-tint-green-fg: #0e7c66;
+  --color-tint-violet: #f3eeff;
+  --color-tint-violet-fg: #6741d9;
+  --color-tint-pink: #fff0f3;
+  --color-tint-pink-fg: #d6336c;
+  --color-tint-orange: #fff4eb;
+  --color-tint-orange-fg: #c2410c;
+  --color-tint-sky: #e7f5ff;
+  --color-tint-sky-fg: #1971c2;
+  --color-tint-gray: #f2f4f6;
+  --color-tint-gray-fg: #4e5968;
+
+  /* 희망 기업 카드 바탕 (흰 글자와 대비 4.5:1 이상) */
+  --color-deep-blue: #2f48b5;
+  --color-deep-green: #0b6b58;
+  --color-deep-violet: #5536b8;
+  --color-deep-gray: #333d4b;
+
+  /* 모서리 */
+  --radius-badge: 8px;
+  --radius-control: 12px;
+  --radius-card: 16px;
+  --radius-panel: 20px;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    @apply bg-white font-sans text-ink;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  button {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+}
