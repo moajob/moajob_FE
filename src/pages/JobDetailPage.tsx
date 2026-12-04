@@ -165,18 +165,18 @@ interface SkillGroupProps {
   matched: boolean
 }
 
-function SkillGroup({ title, empty, skills, matched }: SkillGroupProps) {
+function SkillGroup(props: SkillGroupProps) {
   return (
     <div>
-      <h3 className="mb-2 text-[13px] font-medium text-ink-sub">{title}</h3>
-      {skills.length > 0 ? (
+      <h3 className="mb-2 text-[13px] font-medium text-ink-sub">{props.title}</h3>
+      {props.skills.length > 0 ? (
         <div className="flex flex-wrap gap-1.5">
-          {skills.map((s) => (
-            <SkillTag key={s} name={s} matched={matched} />
+          {props.skills.map((s) => (
+            <SkillTag key={s} name={s} matched={props.matched} />
           ))}
         </div>
       ) : (
-        <p className="text-[13px] text-ink-muted">{empty}</p>
+        <p className="text-[13px] text-ink-muted">{props.empty}</p>
       )}
     </div>
   )

@@ -34,21 +34,6 @@ export function toJobSummary(dto: JobDto): JobSummary {
   }
 }
 
-export function toJobDetail(dto: JobDetailDto): JobDetail {
-  return {
-    ...toJobSummary(dto),
-    jobType: dto.jobType ?? '',
-    education: dto.education ?? '',
-    salary: dto.salary ?? '',
-    skills: dto.skills ?? [],
-    description: dto.description ?? '',
-    requirements: dto.requirements ?? [],
-    preferred: dto.preferred ?? [],
-    postedAt: toDate(dto.postedAt),
-    collectedAt: toDate(dto.collectedAt),
-  }
-}
-
 export function toRecommendations(dto: RecommendationDto): RecommendationResponse {
   return {
     baseDate: toDate(dto.baseDate) ?? dto.baseDate,
@@ -72,5 +57,20 @@ export function toDashboard(dto: DashboardDto): DashboardResponse {
     todayJobs: (dto.todayJobs ?? []).map(toJobSummary),
     closingJobs: (dto.closingJobs ?? []).map(toJobSummary),
     targetCompanies: (dto.targetCompanies ?? []).map(toTargetCompany),
+  }
+}
+
+export function toJobDetail(dto: JobDetailDto): JobDetail {
+  return {
+    ...toJobSummary(dto),
+    jobType: dto.jobType ?? '',
+    education: dto.education ?? '',
+    salary: dto.salary ?? '',
+    skills: dto.skills ?? [],
+    description: dto.description ?? '',
+    requirements: dto.requirements ?? [],
+    preferred: dto.preferred ?? [],
+    postedAt: toDate(dto.postedAt),
+    collectedAt: toDate(dto.collectedAt),
   }
 }
