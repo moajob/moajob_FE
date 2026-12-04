@@ -15,7 +15,7 @@ export const handlers = [
   http.get(`${API}/jobs/:id`, async ({ params }) => {
     await delay(500)
     const detail = findJobDetail(String(params.id))
-    if (!detail) return HttpResponse.json({ message: '공고를 찾을 수 없어요' }, { status: 404 })
+    if (!detail) return HttpResponse.json({ error: '없는 경로이거나 찾을 수 없는 공고입니다.' }, { status: 404 })
     return HttpResponse.json(detail)
   }),
 

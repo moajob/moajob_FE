@@ -34,22 +34,17 @@ export function toJobSummary(dto: JobDto): JobSummary {
   }
 }
 
-// 원문 링크는 http(s) 주소만 씁니다 (javascript: 같은 주소가 섞여 와도 막기 위해)
-function toSafeUrl(value: string | null | undefined): string | null {
-  return value && /^https?:\/\//i.test(value) ? value : null
-}
-
 export function toJobDetail(dto: JobDetailDto): JobDetail {
-  const summary = toJobSummary(dto)
   return {
-    ...summary,
-    sourceUrl: toSafeUrl(summary.sourceUrl),
-    employmentType: dto.employmentType ?? '',
-    description: dto.description?.trim() ?? '',
+    ...toJobSummary(dto),
+    jobType: dto.jobType ?? '',
+    education: dto.education ?? '',
+    salary: dto.salary ?? '',
+    skills: dto.skills ?? [],
+    description: dto.description ?? '',
     requirements: dto.requirements ?? [],
     preferred: dto.preferred ?? [],
-    techStack: dto.techStack ?? [...summary.matchedSkills, ...summary.missingSkills],
-    fitReason: dto.fitReason?.trim() ?? '',
+    postedAt: toDate(dto.postedAt),
     collectedAt: toDate(dto.collectedAt),
   }
 }

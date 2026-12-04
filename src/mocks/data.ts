@@ -52,28 +52,35 @@ export const dashboard: DashboardDto = {
   ],
 }
 
-// A7. 공고 상세. 목록의 공고 8개 모두 상세를 열 수 있게, 공통 내용에 공고별 내용을 덧붙입니다.
+// A7. 공고 상세. 목록의 공고 8개 모두 상세를 열 수 있게 만듭니다.
+// id 1은 본문이 있는 공고(회사 채용페이지), 나머지는 목록만 주는 출처처럼 본문을 비워 둡니다.
 const DETAIL_EXTRA: Record<string, Partial<JobDetailDto>> = {
   '1': {
-    employmentType: '정규직',
-    description: '사용자가 매일 쓰는 웹 서비스의 화면을 만들고 개선합니다. 디자이너, 백엔드 개발자와 함께 새 기능을 기획부터 배포까지 진행합니다.',
-    requirements: ['React와 TypeScript로 화면을 만들어 본 경험', 'Git으로 협업해 본 경험', 'HTML·CSS 기본기'],
-    preferred: ['Next.js 사용 경험', '웹 접근성에 대한 관심', '개인 프로젝트를 배포해 본 경험'],
-    techStack: ['React', 'TypeScript', 'Next.js', 'Git'],
-    fitReason: '등록한 기술 중 React와 TypeScript가 공고의 필수 기술과 일치해요. Next.js 경험을 더하면 우대 조건까지 채울 수 있어요.',
+    jobType: '정규직',
+    education: '학력무관',
+    skills: ['React', 'TypeScript', 'Next.js', 'Git'],
+    description:
+      '사용자가 매일 쓰는 웹 서비스의 화면을 만들고 개선합니다.\n디자이너, 백엔드 개발자와 함께 새 기능을 기획부터 배포까지 진행합니다.',
+    requirements: ['React와 TypeScript로 화면을 만들어 본 경험', 'Git으로 협업해 본 경험'],
+    preferred: ['Next.js 사용 경험', '웹 접근성에 대한 관심'],
+    postedAt: daysFromToday(-7),
   },
-}
-
-const DETAIL_DEFAULT: Partial<JobDetailDto> = {
-  employmentType: '정규직',
-  description: '서비스의 웹 화면과 기능을 개발하고 운영합니다. 팀과 함께 코드 리뷰를 하며 품질을 높입니다.',
-  requirements: ['공고 기술 스택 중 하나 이상으로 프로젝트를 해 본 경험', 'Git으로 협업해 본 경험'],
-  preferred: ['클라우드(AWS 등) 배포 경험', '기술 블로그나 포트폴리오'],
-  fitReason: '등록한 기술 일부가 공고와 일치해요. 부족한 기술을 보완하면 적합도가 올라가요.',
 }
 
 export function findJobDetail(id: string): JobDetailDto | undefined {
   const job = [...todayJobs, ...closingJobs].find((j) => String(j.id) === id)
   if (!job) return undefined
-  return { ...job, ...DETAIL_DEFAULT, collectedAt: today(), ...DETAIL_EXTRA[id] }
+  return {
+    ...job,
+    jobType: '',
+    education: '',
+    salary: '',
+    skills: [...(job.matchedSkills ?? []), ...(job.missingSkills ?? [])],
+    description: '',
+    requirements: [],
+    preferred: [],
+    postedAt: daysFromToday(-3),
+    collectedAt: today(),
+    ...DETAIL_EXTRA[id],
+  }
 }
