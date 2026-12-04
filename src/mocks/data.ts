@@ -1,6 +1,6 @@
 // 가짜 서버가 돌려줄 데이터입니다. 실제 서버처럼 "서버 응답 모양"(DTO)으로 만듭니다.
 // 화면용 모양으로 바꾸는 일은 src/api/adapters.ts가 합니다.
-import type { DashboardDto, JobDto, RecommendationDto } from '../api/dto'
+import type { DashboardDto, JobDetailDto, JobDto, RecommendationDto } from '../api/dto'
 
 // 오늘 기준 n일 뒤 날짜(YYYY-MM-DD). D-day가 언제 열어도 자연스럽게 보이도록 씁니다.
 function daysFromToday(n: number) {
@@ -50,4 +50,30 @@ export const dashboard: DashboardDto = {
     { id: 3, name: '핀트리', newPostings: 2, readiness: 45 },
     { id: 4, name: '모빌리티원', newPostings: 4, readiness: 80 },
   ],
+}
+
+// A7. 공고 상세. 목록의 공고 8개 모두 상세를 열 수 있게, 공통 내용에 공고별 내용을 덧붙입니다.
+const DETAIL_EXTRA: Record<string, Partial<JobDetailDto>> = {
+  '1': {
+    employmentType: '정규직',
+    description: '사용자가 매일 쓰는 웹 서비스의 화면을 만들고 개선합니다. 디자이너, 백엔드 개발자와 함께 새 기능을 기획부터 배포까지 진행합니다.',
+    requirements: ['React와 TypeScript로 화면을 만들어 본 경험', 'Git으로 협업해 본 경험', 'HTML·CSS 기본기'],
+    preferred: ['Next.js 사용 경험', '웹 접근성에 대한 관심', '개인 프로젝트를 배포해 본 경험'],
+    techStack: ['React', 'TypeScript', 'Next.js', 'Git'],
+    fitReason: '등록한 기술 중 React와 TypeScript가 공고의 필수 기술과 일치해요. Next.js 경험을 더하면 우대 조건까지 채울 수 있어요.',
+  },
+}
+
+const DETAIL_DEFAULT: Partial<JobDetailDto> = {
+  employmentType: '정규직',
+  description: '서비스의 웹 화면과 기능을 개발하고 운영합니다. 팀과 함께 코드 리뷰를 하며 품질을 높입니다.',
+  requirements: ['공고 기술 스택 중 하나 이상으로 프로젝트를 해 본 경험', 'Git으로 협업해 본 경험'],
+  preferred: ['클라우드(AWS 등) 배포 경험', '기술 블로그나 포트폴리오'],
+  fitReason: '등록한 기술 일부가 공고와 일치해요. 부족한 기술을 보완하면 적합도가 올라가요.',
+}
+
+export function findJobDetail(id: string): JobDetailDto | undefined {
+  const job = [...todayJobs, ...closingJobs].find((j) => String(j.id) === id)
+  if (!job) return undefined
+  return { ...job, ...DETAIL_DEFAULT, collectedAt: today(), ...DETAIL_EXTRA[id] }
 }

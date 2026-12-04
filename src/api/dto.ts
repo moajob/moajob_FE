@@ -20,6 +20,17 @@ export interface JobDto {
   saved?: boolean
 }
 
+// A7. 공고 상세 (GET /jobs/:id)
+export interface JobDetailDto extends JobDto {
+  employmentType?: string
+  description?: string
+  requirements?: string[]
+  preferred?: string[]
+  techStack?: string[]
+  fitReason?: string
+  collectedAt?: string | null
+}
+
 // A6. 맞춤 공고 목록
 export interface RecommendationDto {
   baseDate: string

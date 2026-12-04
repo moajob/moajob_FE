@@ -20,3 +20,14 @@ export interface RecommendationResponse {
   baseDate: string
   jobs: JobSummary[]
 }
+
+// A7. 공고 상세 (화면용). 목록 카드 정보에 상세 내용과 적합도 설명이 더해집니다.
+export interface JobDetail extends JobSummary {
+  employmentType: string // 정규직, 인턴 등. 모르면 빈 문자열
+  description: string // 주요 업무 (원문 요약). 없으면 빈 문자열
+  requirements: string[] // 자격 요건
+  preferred: string[] // 우대 사항
+  techStack: string[] // 공고에 적힌 기술 전체
+  fitReason: string // 적합도 설명 (AI가 만든 한두 문장). 없으면 빈 문자열
+  collectedAt: string | null // 수집일 YYYY-MM-DD
+}

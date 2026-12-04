@@ -1,8 +1,8 @@
 // 서버 응답(dto.ts) → 화면용 데이터(src/types/)로 바꾸는 함수 모음입니다.
 // 백엔드의 필드 이름·형식이 바뀌어도 여기서 맞춰 주면 화면 코드는 고칠 필요가 없습니다.
 import type { DashboardResponse, TargetCompany } from '../types/dashboard'
-import type { JobSummary, RecommendationResponse } from '../types/job'
-import type { DashboardDto, JobDto, RecommendationDto, TargetCompanyDto } from './dto'
+import type { JobDetail, JobSummary, RecommendationResponse } from '../types/job'
+import type { DashboardDto, JobDetailDto, JobDto, RecommendationDto, TargetCompanyDto } from './dto'
 
 // '2026-12-05', '2026-12-05T23:59:00', '2026-12-05 23:59' → '2026-12-05'
 // 알아볼 수 없는 값이면 null(상시 채용)로 둡니다.
@@ -31,6 +31,26 @@ export function toJobSummary(dto: JobDto): JobSummary {
     source: dto.source ?? '',
     sourceUrl: dto.sourceUrl ?? null,
     saved: dto.saved ?? false,
+  }
+}
+
+// 원문 링크는 http(s) 주소만 씁니다 (javascript: 같은 주소가 섞여 와도 막기 위해)
+function toSafeUrl(value: string | null | undefined): string | null {
+  return value && /^https?:\/\//i.test(value) ? value : null
+}
+
+export function toJobDetail(dto: JobDetailDto): JobDetail {
+  const summary = toJobSummary(dto)
+  return {
+    ...summary,
+    sourceUrl: toSafeUrl(summary.sourceUrl),
+    employmentType: dto.employmentType ?? '',
+    description: dto.description?.trim() ?? '',
+    requirements: dto.requirements ?? [],
+    preferred: dto.preferred ?? [],
+    techStack: dto.techStack ?? [...summary.matchedSkills, ...summary.missingSkills],
+    fitReason: dto.fitReason?.trim() ?? '',
+    collectedAt: toDate(dto.collectedAt),
   }
 }
 
