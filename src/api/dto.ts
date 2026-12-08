@@ -110,6 +110,33 @@ export interface DashboardDto {
   targetCompanies: TargetCompanyDto[]
 }
 
+// 목록 API 공통 모양. 쿼리 page(0부터)·size(1~100, 기본 20). 최신순
+export interface PageDto<T> {
+  items: T[]
+  page: number
+  size: number
+  totalElements: number
+}
+
+// ── F-08 관심 공고 ─────────────────────────────────────────
+export type InterestStatusDto = 'INTERESTED' | 'PREPARING' | 'APPLIED'
+
+// PUT·PATCH /api/interests/{jobId}의 응답, GET /api/interests의 items[]
+// 공고 정보는 저장할 때의 값입니다.
+export interface InterestDto {
+  jobId: string
+  title: string
+  company: string
+  location: string | null
+  career: string | null
+  deadline: string | null // 한국 날짜 'YYYY-MM-DD'. null이면 상시 채용
+  source: string | null
+  sourceUrl: string | null
+  status: InterestStatusDto
+  savedAt: string // UTC 시각
+  statusChangedAt: string // UTC 시각
+}
+
 export interface TopSkillDto {
   name: string
   count: number

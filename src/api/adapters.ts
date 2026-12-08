@@ -3,8 +3,10 @@
 import type { LoginResult, User } from '../types/auth'
 import type { DashboardResponse, TargetCompany } from '../types/dashboard'
 import type { JobDetail, JobSummary, RecommendationResponse } from '../types/job'
+import type { SavedJob } from '../types/interest'
 import type { Profile, UploadedDocument } from '../types/profile'
 import type {
+  InterestDto,
   DashboardDto,
   DocumentDto,
   ProfileDto,
@@ -162,4 +164,20 @@ export function toUser(dto: UserDto): User {
 
 export function toLoginResult(dto: LoginResponseDto): LoginResult {
   return { accessToken: dto.accessToken, expiresAt: dto.expiresAt }
+}
+
+// ── F-08 관심 공고 ─────────────────────────────────────────
+export function toSavedJob(dto: InterestDto): SavedJob {
+  return {
+    jobId: dto.jobId,
+    title: dto.title,
+    company: dto.company,
+    location: dto.location ?? '',
+    career: dto.career ?? '',
+    deadline: toDate(dto.deadline),
+    source: dto.source ?? '',
+    sourceUrl: dto.sourceUrl ?? null,
+    status: dto.status,
+    savedAt: toDateTime(dto.savedAt),
+  }
 }

@@ -4,12 +4,17 @@ import type {
   DocumentDto,
   ErrorCode,
   ErrorDto,
+  InterestDto,
+  InterestStatusDto,
+  JobDetailDto,
   LoginResponseDto,
+  PageDto,
   ProfileDto,
   UserDto,
 } from '../api/dto'
 import {
   dashboardFor,
+  findJobDetail,
   findJobDetailFor,
   recommendationsFor,
   sampleDocumentText,
@@ -152,13 +157,58 @@ function documentHandlers(kind: 'resumes' | 'portfolios') {
 const wishes = new Map<string, string[]>([['체험계정', sampleWishes]])
 const wishesOf = (nickname: string) => wishes.get(nickname) ?? []
 
+const STATUSES: InterestStatusDto[] = ['INTERESTED', 'PREPARING', 'APPLIED']
+const interests = new Map<string, Map<string, InterestDto>>()
+
+function interestFrom(job: JobDetailDto, status: InterestStatusDto): InterestDto {
+  const now = new Date().toISOString()
+  return {
+    jobId: job.id,
+    title: job.title,
+    company: job.company,
+    location: job.location,
+    career: job.career,
+    deadline: job.deadline, // 상세의 deadline은 이미 한국 날짜
+    source: job.source,
+    sourceUrl: job.sourceUrl,
+    status,
+    savedAt: now,
+    statusChangedAt: now,
+  }
+}
+
+// 체험계정은 관심 공고 세 건으로 시작합니다 (상태 3가지를 한 번에 볼 수 있게)
+function interestsOf(nickname: string) {
+  let mine = interests.get(nickname)
+  if (!mine) {
+    mine = new Map()
+    if (nickname === '체험계정') {
+      const seed: [string, InterestStatusDto][] = [['sample#2', 'INTERESTED'], ['sample#5', 'PREPARING'], ['sample#9', 'APPLIED']]
+      for (const [id, status] of seed) {
+        const job = findJobDetail(id)
+        if (job) mine.set(id, interestFrom(job, status))
+      }
+    }
+    interests.set(nickname, mine)
+  }
+  return mine
+}
+
 // 추천·상세·대시보드에 회원별 값(저장 여부, 희망 기업, 기술)을 넣기 위한 정보
 function viewOf(nickname: string): UserView {
   return {
-    savedIds: new Set<string>(), // 관심 공고 API가 생기면 채웁니다
+    savedIds: new Set(interestsOf(nickname).keys()),
     wishes: wishesOf(nickname),
     skills: (profiles.get(nickname) ?? EMPTY_PROFILE).skills,
   }
+}
+
+// 목록 API 공통: ?page=0&size=20
+function pageOf<T>(list: T[], request: Request): PageDto<T> {
+  const params = new URL(request.url).searchParams
+  const page = Math.max(0, Number(params.get('page') ?? 0))
+  const size = Math.min(100, Math.max(1, Number(params.get('size') ?? 20)))
+  return { items: list.slice(page * size, page * size + size), page, size, totalElements: list.length }
 }
 
 // API를 하나씩 추가할 때마다 여기에 가짜 응답을 등록합니다.
@@ -250,6 +300,60 @@ export const handlers = [
     const nickname = authUser(request)
     if (!nickname) return unauthorized()
     return HttpResponse.json(dashboardFor(nickname, viewOf(nickname)))
+  }),
+
+  // ── F-08 관심 공고 ───────────────────────────────────────
+  http.get(`${API}/api/interests`, async ({ request }) => {
+    await delay(400)
+    const nickname = authUser(request)
+    if (!nickname) return unauthorized()
+    const status = new URL(request.url).searchParams.get('status')
+    if (status && !STATUSES.includes(status as InterestStatusDto)) return fail(400, 'INVALID_REQUEST', 'status: 없는 상태 값입니다')
+    const list = [...interestsOf(nickname).values()]
+      .filter((i) => !status || i.status === status)
+      .sort((a, b) => b.savedAt.localeCompare(a.savedAt)) // 최근 저장순
+    return HttpResponse.json(pageOf(list, request))
+  }),
+
+  // 저장: 새로 저장하면 201, 이미 있으면 200 (두 번 눌러도 같음)
+  http.put(`${API}/api/interests/:jobId`, async ({ request, params }) => {
+    await delay(300)
+    const nickname = authUser(request)
+    if (!nickname) return unauthorized()
+    const jobId = decodeURIComponent(String(params.jobId))
+    const mine = interestsOf(nickname)
+    const existing = mine.get(jobId)
+    if (existing) return HttpResponse.json(existing)
+    const job = findJobDetail(jobId)
+    if (!job) return fail(404, 'NOT_FOUND', '공고를 찾을 수 없습니다')
+    const saved = interestFrom(job, 'INTERESTED')
+    mine.set(jobId, saved)
+    return HttpResponse.json(saved, { status: 201 })
+  }),
+
+  // 삭제: 저장하지 않은 공고여도 204
+  http.delete(`${API}/api/interests/:jobId`, async ({ request, params }) => {
+    await delay(300)
+    const nickname = authUser(request)
+    if (!nickname) return unauthorized()
+    interestsOf(nickname).delete(decodeURIComponent(String(params.jobId)))
+    return new HttpResponse(null, { status: 204 })
+  }),
+
+  // 상태 변경
+  http.patch(`${API}/api/interests/:jobId`, async ({ request, params }) => {
+    await delay(300)
+    const nickname = authUser(request)
+    if (!nickname) return unauthorized()
+    const body = (await request.json().catch(() => ({}))) as { status?: string }
+    if (!STATUSES.includes(body.status as InterestStatusDto)) return fail(400, 'INVALID_REQUEST', 'status: 없는 상태 값입니다')
+    const mine = interestsOf(nickname)
+    const jobId = decodeURIComponent(String(params.jobId))
+    const existing = mine.get(jobId)
+    if (!existing) return fail(404, 'NOT_FOUND', '저장하지 않은 공고입니다')
+    const updated: InterestDto = { ...existing, status: body.status as InterestStatusDto, statusChangedAt: new Date().toISOString() }
+    mine.set(jobId, updated)
+    return HttpResponse.json(updated)
   }),
 
 ]

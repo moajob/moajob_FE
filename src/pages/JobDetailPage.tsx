@@ -6,6 +6,7 @@ import DdayBadge from '../components/DdayBadge'
 import Icon from '../components/Icon'
 import SkillTag from '../components/SkillTag'
 import { EmptyView, ErrorView } from '../components/StateViews'
+import { useSaveJob } from '../hooks/useSaveJob'
 import type { JobDetail } from '../types/job'
 import { tintFor } from '../utils/tint'
 
@@ -155,7 +156,41 @@ function DetailView({ job }: { job: JobDetail }) {
         ) : (
           <p className="mt-2 text-[13px] text-ink-muted">원문 링크가 없는 공고예요.</p>
         )}
+        <JobActions job={job} />
       </aside>
+    </div>
+  )
+}
+
+// 이 공고로 할 수 있는 일: 관심 공고 저장, 이력서 맞춤 수정, 포트폴리오 피드백
+function JobActions({ job }: { job: JobDetail }) {
+  const { saved, toggle, pending, failed } = useSaveJob(job.id, job.saved)
+  const encoded = encodeURIComponent(job.id)
+  const linkClass = 'flex h-11 items-center justify-center rounded-control border border-line text-[14px] font-medium text-ink-700 hover:border-line-strong'
+
+  return (
+    <div className="flex flex-col gap-2 border-t border-fill pt-4">
+      <button
+        type="button"
+        onClick={toggle}
+        aria-pressed={saved}
+        aria-busy={pending || undefined}
+        className={`flex h-11 items-center justify-center gap-1.5 rounded-control border text-[14px] font-medium ${saved ? 'border-primary bg-primary-soft text-primary-strong' : 'border-line text-ink-700 hover:border-line-strong'}`}
+      >
+        <Icon name="bookmark" size={18} filled={saved} />
+        {saved ? '관심 공고에 저장됨' : '관심 공고에 저장'}
+      </button>
+      {failed && (
+        <p role="alert" className="text-[13px] text-urgent">
+          관심 공고를 바꾸지 못했어요. 다시 눌러 주세요.
+        </p>
+      )}
+      <Link to={`/resumes/tailor?jobId=${encoded}`} className={linkClass}>
+        이 공고에 맞춰 이력서 고치기
+      </Link>
+      <Link to={`/portfolio?jobId=${encoded}`} className={linkClass}>
+        이 공고 기준 포트폴리오 피드백
+      </Link>
     </div>
   )
 }
