@@ -20,6 +20,20 @@ export interface JobDto {
   saved?: boolean
 }
 
+// A7. 공고 상세 (GET /jobs/:id). id는 "jumpit#55644284"처럼 '#'이 들어가서 주소에 넣을 때 인코딩합니다.
+// 없는 id면 404와 { "error": "..." }가 옵니다.
+export interface JobDetailDto extends JobDto {
+  jobType?: string
+  education?: string
+  salary?: string
+  skills?: string[]
+  description?: string
+  requirements?: string[]
+  preferred?: string[]
+  postedAt?: string | null
+  collectedAt?: string | null
+}
+
 // A6. 맞춤 공고 목록
 export interface RecommendationDto {
   baseDate: string

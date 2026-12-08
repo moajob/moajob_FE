@@ -20,3 +20,16 @@ export interface RecommendationResponse {
   baseDate: string
   jobs: JobSummary[]
 }
+
+// A7. 공고 상세 (화면용). 목록 카드 정보에 공고 본문이 더해집니다.
+export interface JobDetail extends JobSummary {
+  jobType: string // 직무 또는 고용 형태 (예: 정규직, 정보보안 담당자). 없으면 빈 문자열
+  education: string // 학력 조건. 없으면 빈 문자열
+  salary: string // 급여. 없으면 빈 문자열
+  skills: string[] // 공고에 적힌 기술 스택 전체
+  description: string // 공고 본문. 출처가 목록만 주면 빈 문자열
+  requirements: string[] // 자격 요건
+  preferred: string[] // 우대 사항
+  postedAt: string | null // 공고 등록일 YYYY-MM-DD
+  collectedAt: string | null // 마지막으로 수집해 확인한 날 YYYY-MM-DD
+}

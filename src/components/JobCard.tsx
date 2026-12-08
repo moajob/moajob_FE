@@ -33,8 +33,9 @@ export default function JobCard({ job }: { job: JobSummary }) {
       </div>
 
       <h3 className="line-clamp-2 min-h-[50px] text-[17px] leading-[1.45] font-bold">
-        {/* 카드 전체를 누르면 상세로 이동 (after로 클릭 영역을 카드 전체로 넓힘) */}
-        <Link to={`/jobs/${job.id}`} className="after:absolute after:inset-0 after:rounded-card">
+        {/* 카드 전체를 누르면 상세로 이동 (after로 클릭 영역을 카드 전체로 넓힘).
+            실제 id에는 '#'이 들어가서(예: jumpit#55644284) 주소에 넣을 때 인코딩합니다. */}
+        <Link to={`/jobs/${encodeURIComponent(job.id)}`} className="after:absolute after:inset-0 after:rounded-card">
           {job.title}
         </Link>
       </h3>

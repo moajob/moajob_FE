@@ -1,6 +1,7 @@
 import { createBrowserRouter } from 'react-router-dom'
 import Layout from './components/Layout'
 import DashboardPage from './pages/DashboardPage'
+import JobDetailPage from './pages/JobDetailPage'
 import JobListPage from './pages/JobListPage'
 import Placeholder from './pages/Placeholder'
 
@@ -13,7 +14,7 @@ export const router = createBrowserRouter([
       { path: '/', element: <DashboardPage /> },
       { path: '/profile', element: <Placeholder title="2. 내 정보 등록·수정" /> },
       { path: '/jobs', element: <JobListPage /> },
-      { path: '/jobs/:id', element: <Placeholder title="4. 공고 상세" /> },
+      { path: '/jobs/:id', element: <JobDetailPage /> },
       { path: '/resumes/:id', element: <Placeholder title="5. 이력서 수정 결과" /> },
       { path: '/portfolio', element: <Placeholder title="6. 포트폴리오 피드백" /> },
       { path: '/saved', element: <Placeholder title="7. 관심 공고 관리" /> },
