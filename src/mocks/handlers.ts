@@ -11,6 +11,8 @@ import type {
   NotificationSettingsDto,
   PageDto,
   ProfileDto,
+  TailoringDto,
+  TailoringRequestDto,
   UserDto,
 } from '../api/dto'
 import {
@@ -21,6 +23,7 @@ import {
   sampleDocumentText,
   sampleProfile,
   sampleWishes,
+  tailoringFrom,
   type UserView,
 } from './data'
 
@@ -227,6 +230,28 @@ function validateNotification(body: Partial<NotificationSettingsDto>): Notificat
   return { email, enabled: body.enabled, daysBefore: [...new Set(days)].sort((a, b) => b - a) }
 }
 
+// AI 결과 기록 (최신이 앞)
+const tailorings = new Map<string, TailoringDto[]>()
+
+function listOf<T>(store: Map<string, T[]>, nickname: string): T[] {
+  let list = store.get(nickname)
+  if (!list) {
+    list = []
+    store.set(nickname, list)
+  }
+  return list
+}
+
+let lastId = 0
+const nextId = () => ++lastId
+
+// 경로의 id가 숫자가 아니면 400, 없거나 남의 기록이면 404 (실제 서버와 같음)
+function findById<T extends { id: number }>(list: T[], raw: unknown): T | undefined | 'bad' {
+  const id = Number(raw)
+  if (!Number.isInteger(id)) return 'bad'
+  return list.find((item) => item.id === id)
+}
+
 // API를 하나씩 추가할 때마다 여기에 가짜 응답을 등록합니다.
 export const handlers = [
   // F-01 내 정보
@@ -389,6 +414,41 @@ export const handlers = [
     if (typeof result === 'string') return fail(400, 'INVALID_REQUEST', result)
     notificationSettings.set(nickname, result)
     return HttpResponse.json(result)
+  }),
+
+  // ── F-04 이력서 맞춤 수정 (LLM: 4초 지연) ─────────────────
+  http.post(`${API}/api/resumes/tailorings`, async ({ request }) => {
+    const nickname = authUser(request)
+    if (!nickname) return unauthorized()
+    const body = (await request.json().catch(() => ({}))) as Partial<TailoringRequestDto>
+    if (!body.jobId) return fail(400, 'INVALID_REQUEST', 'jobId: 비어 있을 수 없습니다')
+    if ((body.resumeText ?? '').length > 30_000) return fail(400, 'INVALID_REQUEST', 'resumeText: 30000자 이하여야 합니다')
+    const job = findJobDetail(body.jobId)
+    if (!job) return fail(404, 'NOT_FOUND', '공고를 찾을 수 없습니다')
+    const resumeText = body.resumeText?.trim() || documents.get(`${nickname}:resumes`)?.text
+    if (!resumeText) return fail(400, 'INVALID_REQUEST', '이력서 글이 없습니다. 이력서를 붙여 넣거나 내 정보에서 이력서 파일을 올려 주세요')
+    await delay(4000) // AI가 이력서를 고치는 시간 흉내 (실제로는 수십 초, 최대 120초)
+    const result = tailoringFrom(nextId(), job, resumeText, viewOf(nickname).skills)
+    listOf(tailorings, nickname).unshift(result)
+    return HttpResponse.json(result, { status: 201 })
+  }),
+
+  http.get(`${API}/api/resumes/tailorings`, async ({ request }) => {
+    await delay(300)
+    const nickname = authUser(request)
+    if (!nickname) return unauthorized()
+    const items = listOf(tailorings, nickname).map(({ id, jobId, jobTitle, company, createdAt }) => ({ id, jobId, jobTitle, company, createdAt }))
+    return HttpResponse.json(pageOf(items, request))
+  }),
+
+  http.get(`${API}/api/resumes/tailorings/:id`, async ({ request, params }) => {
+    await delay(300)
+    const nickname = authUser(request)
+    if (!nickname) return unauthorized()
+    const found = findById(listOf(tailorings, nickname), params.id)
+    if (found === 'bad') return fail(400, 'INVALID_REQUEST', 'id: 숫자여야 합니다')
+    if (!found) return fail(404, 'NOT_FOUND', '기록을 찾을 수 없습니다')
+    return HttpResponse.json(found)
   }),
 
 ]

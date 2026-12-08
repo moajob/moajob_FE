@@ -2,6 +2,7 @@
 // 화면용 모양으로 바꾸는 일은 src/api/adapters.ts가 합니다.
 import type {
   CompanyReadinessDto,
+  TailoringDto,
   DashboardDto,
   JobDetailDto,
   JobDto,
@@ -222,4 +223,37 @@ export function findJobDetail(id: string): JobDetailDto | undefined {
 export function findJobDetailFor(id: string, view: UserView): JobDetailDto | undefined {
   const detail = findJobDetail(id)
   return detail && withUser(detail, view)
+}
+
+// ── 가짜 AI 결과 ─────────────────────────────────────────
+// 실제로는 AI(Claude)가 만드는 결과입니다. 화면 확인용으로 입력에서 그럴듯하게 만들어 냅니다.
+// 이력서에 없는 경력을 지어내지 않도록, 원문 문장을 다듬는 정도로만 만듭니다.
+
+// sample#5로 요청하면 unverifiedSkills가 채워져 경고 화면을 확인할 수 있습니다
+const UNVERIFIED_DEMO_JOB = 'sample#5'
+
+export function tailoringFrom(id: number, job: JobDetailDto, resumeText: string, skills: string[]): TailoringDto {
+  const mine = new Set(skills.map((s) => s.toLowerCase()))
+  const jobSkills = job.skills.length ? job.skills : [...job.matchedSkills, ...job.missingSkills]
+  const emphasized = jobSkills.filter((s) => mine.has(s.toLowerCase()) || resumeText.toLowerCase().includes(s.toLowerCase()))
+  const missing = jobSkills.filter((s) => !emphasized.includes(s))
+  const lines = resumeText.split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'))
+  const changes = lines.slice(0, 2).map((before) => ({
+    section: '경험',
+    before,
+    after: emphasized.length ? `${before.replace(/^[-*]\s*/, '- ')} (${emphasized.slice(0, 2).join(', ')} 활용)` : before,
+    reason: `${job.company} 공고가 요구하는 기술이 드러나도록 문장 끝에 사용 기술을 밝혔습니다.`,
+  }))
+  return {
+    id,
+    jobId: job.id,
+    jobTitle: job.title,
+    company: job.company,
+    tailoredResume: `# ${job.company} ${job.title} 지원용 이력서\n\n${changes.reduce((text, c) => text.replace(c.before, c.after), resumeText.trim())}\n\n## 강조한 기술\n${emphasized.map((s) => `- ${s}`).join('\n') || '- (겹치는 기술 없음)'}`,
+    changes,
+    emphasizedSkills: emphasized,
+    missingRequirements: missing,
+    unverifiedSkills: job.id === UNVERIFIED_DEMO_JOB && missing.length ? [missing[0]] : [],
+    createdAt: new Date().toISOString(),
+  }
 }

@@ -8,7 +8,9 @@ import LoginPage from './pages/LoginPage'
 import Placeholder from './pages/Placeholder'
 import NotificationSettingsPage from './pages/NotificationSettingsPage'
 import ProfilePage from './pages/ProfilePage'
+import ResumeTailorPage from './pages/ResumeTailorPage'
 import SavedJobsPage from './pages/SavedJobsPage'
+import TailoringResultPage from './pages/TailoringResultPage'
 
 // 화면 번호는 화면별 데이터 목록 문서와 같습니다.
 export const router = createBrowserRouter([
@@ -27,8 +29,8 @@ export const router = createBrowserRouter([
       { path: '/jobs/:id', element: <JobDetailPage /> },
       // 마감 알림 메일의 "이력서 수정" 버튼이 /resumes/tailor?jobId=...로 연결됩니다 (주소를 바꾸면 BE에 알림).
       // 정적 경로라 /resumes/:id보다 먼저 잡힙니다.
-      { path: '/resumes/tailor', element: <Placeholder title="5. 이력서 맞춤 수정" /> },
-      { path: '/resumes/:id', element: <Placeholder title="5. 이력서 수정 결과" /> },
+      { path: '/resumes/tailor', element: <ResumeTailorPage /> },
+      { path: '/resumes/:id', element: <TailoringResultPage /> },
       { path: '/portfolio', element: <Placeholder title="6. 포트폴리오 피드백" /> },
       { path: '/saved', element: <SavedJobsPage /> },
       // 마감 알림 메일의 "설정" 링크도 이 주소입니다.

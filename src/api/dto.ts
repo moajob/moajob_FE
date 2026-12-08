@@ -144,6 +144,43 @@ export interface NotificationSettingsDto {
   daysBefore: number[] // 1~5개, 각 0~14. 응답은 큰 수부터 정렬·중복 제거
 }
 
+// ── F-04 이력서 수정 ───────────────────────────────────────
+// POST /api/resumes/tailorings 요청. resumeText를 빼거나 비우면 올려 둔 내 이력서를 씁니다.
+export interface TailoringRequestDto {
+  jobId: string
+  resumeText?: string // 30,000자 이하
+}
+
+export interface TailoringChangeDto {
+  section: string
+  before: string
+  after: string
+  reason: string
+}
+
+// POST 응답, GET /api/resumes/tailorings/{id}
+export interface TailoringDto {
+  id: number
+  jobId: string
+  jobTitle: string
+  company: string
+  tailoredResume: string // 마크다운
+  changes: TailoringChangeDto[]
+  emphasizedSkills: string[]
+  missingRequirements: string[]
+  unverifiedSkills: string[] // 비어 있지 않으면 경고를 띄웁니다
+  createdAt: string // UTC 시각
+}
+
+// GET /api/resumes/tailorings 목록 항목 (본문 없음)
+export interface TailoringSummaryDto {
+  id: number
+  jobId: string
+  jobTitle: string
+  company: string
+  createdAt: string
+}
+
 export interface TopSkillDto {
   name: string
   count: number

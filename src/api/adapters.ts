@@ -6,9 +6,12 @@ import type { JobDetail, JobSummary, RecommendationResponse } from '../types/job
 import type { SavedJob } from '../types/interest'
 import type { NotificationSettings } from '../types/notification'
 import type { Profile, UploadedDocument } from '../types/profile'
+import type { Tailoring, TailoringSummary } from '../types/resume'
 import type {
   InterestDto,
   NotificationSettingsDto,
+  TailoringDto,
+  TailoringSummaryDto,
   DashboardDto,
   DocumentDto,
   ProfileDto,
@@ -196,4 +199,35 @@ export function toNotificationSettings(dto: NotificationSettingsDto): Notificati
 export function toNotificationSettingsDto(settings: NotificationSettings): NotificationSettingsDto {
   const email = settings.email.trim()
   return { email: email || null, enabled: settings.enabled, daysBefore: settings.daysBefore }
+}
+
+// ── F-04 이력서 수정 ───────────────────────────────────────
+export function toTailoring(dto: TailoringDto): Tailoring {
+  return {
+    id: String(dto.id),
+    jobId: dto.jobId,
+    jobTitle: dto.jobTitle ?? '',
+    company: dto.company ?? '',
+    tailoredResume: dto.tailoredResume ?? '',
+    changes: (dto.changes ?? []).map((c) => ({
+      section: c.section ?? '',
+      before: c.before ?? '',
+      after: c.after ?? '',
+      reason: c.reason ?? '',
+    })),
+    emphasizedSkills: dto.emphasizedSkills ?? [],
+    missingRequirements: dto.missingRequirements ?? [],
+    unverifiedSkills: dto.unverifiedSkills ?? [],
+    createdAt: toDateTime(dto.createdAt),
+  }
+}
+
+export function toTailoringSummary(dto: TailoringSummaryDto): TailoringSummary {
+  return {
+    id: String(dto.id),
+    jobId: dto.jobId,
+    jobTitle: dto.jobTitle ?? '',
+    company: dto.company ?? '',
+    createdAt: toDateTime(dto.createdAt),
+  }
 }
