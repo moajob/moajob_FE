@@ -222,6 +222,12 @@ export interface PortfolioReviewSummaryDto {
   createdAt: string
 }
 
+// ── F-07 희망 기업 ─────────────────────────────────────────
+// GET·PUT /api/companies/wishes. 적은 순서가 우선순위
+export interface WishesDto {
+  companies: string[] // 최대 10개, 1~50자
+}
+
 export interface TopSkillDto {
   name: string
   count: number
@@ -238,4 +244,36 @@ export interface CompanyReadinessDto {
   topSkills: TopSkillDto[]
   missingSkills: string[]
   sampleJobs: { id: string; title: string; url: string | null }[]
+}
+
+// GET /api/companies/readiness
+export interface ReadinessDto {
+  companies: CompanyReadinessDto[]
+}
+
+export type GapPriorityDto = 'high' | 'medium' | 'low'
+
+// POST /api/companies/plans 응답, GET /api/companies/plans/{id}
+export interface CompanyPlanDto {
+  id: number
+  company: string
+  readiness: number
+  topSkills: TopSkillDto[]
+  missingSkills: string[]
+  plan: {
+    summary: string
+    gaps: { skill: string; why: string; priority: GapPriorityDto }[]
+    learningPlan: { title: string; detail: string; weeks: number }[]
+    projectIdeas: string[]
+    resumeTips: string[]
+    portfolioTips: string[]
+  }
+  createdAt: string
+}
+
+export interface CompanyPlanSummaryDto {
+  id: number
+  company: string
+  readiness: number
+  createdAt: string
 }

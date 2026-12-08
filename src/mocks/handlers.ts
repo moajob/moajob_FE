@@ -1,6 +1,7 @@
 import { delay, http, HttpResponse } from 'msw'
 import type {
   AuthRequestDto,
+  CompanyPlanDto,
   DocumentDto,
   ErrorCode,
   ErrorDto,
@@ -13,14 +14,18 @@ import type {
   PortfolioReviewDto,
   PortfolioReviewRequestDto,
   ProfileDto,
+  ReadinessDto,
   TailoringDto,
   TailoringRequestDto,
   UserDto,
+  WishesDto,
 } from '../api/dto'
 import {
   dashboardFor,
   findJobDetail,
   findJobDetailFor,
+  planFrom,
+  readinessFor,
   recommendationsFor,
   reviewFrom,
   sampleDocumentText,
@@ -236,6 +241,7 @@ function validateNotification(body: Partial<NotificationSettingsDto>): Notificat
 // AI 결과 기록 (최신이 앞)
 const tailorings = new Map<string, TailoringDto[]>()
 const reviews = new Map<string, PortfolioReviewDto[]>()
+const plans = new Map<string, CompanyPlanDto[]>()
 
 function listOf<T>(store: Map<string, T[]>, nickname: string): T[] {
   let list = store.get(nickname)
@@ -499,4 +505,67 @@ export const handlers = [
     return HttpResponse.json(found)
   }),
 
+  // ── F-07 희망 기업 ───────────────────────────────────────
+  http.get(`${API}/api/companies/wishes`, async ({ request }) => {
+    await delay(300)
+    const nickname = authUser(request)
+    if (!nickname) return unauthorized()
+    return HttpResponse.json({ companies: wishesOf(nickname) } satisfies WishesDto)
+  }),
+
+  http.put(`${API}/api/companies/wishes`, async ({ request }) => {
+    await delay(500)
+    const nickname = authUser(request)
+    if (!nickname) return unauthorized()
+    const body = (await request.json().catch(() => ({}))) as Partial<WishesDto>
+    if (!Array.isArray(body.companies)) return fail(400, 'INVALID_REQUEST', 'companies: 필수입니다')
+    if (body.companies.length > 10) return fail(400, 'INVALID_REQUEST', 'companies: 10개 이하여야 합니다')
+    if (body.companies.some((c) => typeof c !== 'string' || c.trim().length < 1 || c.trim().length > 50)) {
+      return fail(400, 'INVALID_REQUEST', 'companies: 이름은 1자 이상 50자 이하여야 합니다')
+    }
+    const companies = cleanList(body.companies)
+    wishes.set(nickname, companies)
+    return HttpResponse.json({ companies } satisfies WishesDto)
+  }),
+
+  http.get(`${API}/api/companies/readiness`, async ({ request }) => {
+    await delay(500)
+    const nickname = authUser(request)
+    if (!nickname) return unauthorized()
+    const { skills } = viewOf(nickname)
+    return HttpResponse.json({ companies: wishesOf(nickname).map((c) => readinessFor(c, skills)) } satisfies ReadinessDto)
+  }),
+
+  // 준비 계획 (LLM: 4초 지연). 그 회사 공고가 없으면 400
+  http.post(`${API}/api/companies/plans`, async ({ request }) => {
+    const nickname = authUser(request)
+    if (!nickname) return unauthorized()
+    const body = (await request.json().catch(() => ({}))) as { company?: string }
+    const company = body.company?.trim() ?? ''
+    if (!company) return fail(400, 'INVALID_REQUEST', 'company: 비어 있을 수 없습니다')
+    const readiness = readinessFor(company, viewOf(nickname).skills)
+    if (readiness.postingCount === 0) return fail(400, 'INVALID_REQUEST', `'${company}' 공고가 아직 수집되지 않아 준비 계획을 만들 수 없습니다`)
+    await delay(4000) // AI가 계획을 세우는 시간 흉내 (실제로는 20~40초)
+    const result = planFrom(nextId(), readiness)
+    listOf(plans, nickname).unshift(result)
+    return HttpResponse.json(result, { status: 201 })
+  }),
+
+  http.get(`${API}/api/companies/plans`, async ({ request }) => {
+    await delay(300)
+    const nickname = authUser(request)
+    if (!nickname) return unauthorized()
+    const items = listOf(plans, nickname).map(({ id, company, readiness, createdAt }) => ({ id, company, readiness, createdAt }))
+    return HttpResponse.json(pageOf(items, request))
+  }),
+
+  http.get(`${API}/api/companies/plans/:id`, async ({ request, params }) => {
+    await delay(300)
+    const nickname = authUser(request)
+    if (!nickname) return unauthorized()
+    const found = findById(listOf(plans, nickname), params.id)
+    if (found === 'bad') return fail(400, 'INVALID_REQUEST', 'id: 숫자여야 합니다')
+    if (!found) return fail(404, 'NOT_FOUND', '기록을 찾을 수 없습니다')
+    return HttpResponse.json(found)
+  }),
 ]

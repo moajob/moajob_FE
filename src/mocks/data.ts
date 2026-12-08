@@ -1,6 +1,7 @@
 // 가짜 서버가 돌려줄 데이터입니다. 실제 서버처럼 "서버 응답 모양"(DTO, ../moajob_BE/docs/API.md)으로 만듭니다.
 // 화면용 모양으로 바꾸는 일은 src/api/adapters.ts가 합니다.
 import type {
+  CompanyPlanDto,
   CompanyReadinessDto,
   PortfolioReviewDto,
   TailoringDto,
@@ -284,6 +285,30 @@ export function reviewFrom(id: number, text: string, source: string | null, job:
     strengths: ['프로젝트에서 맡은 역할이 분명하게 드러납니다.'],
     improvements: ['기술을 고른 이유를 다른 선택지와 비교해 한두 문장 덧붙이면 좋습니다.', '문제를 해결한 뒤 달라진 점을 숫자로 보여 주면 설득력이 커집니다.'],
     suggestions: [{ target: '프로젝트 소개 첫 문단', suggestion: '누구의 어떤 불편을 해결하는 서비스인지 한 문장으로 먼저 적어 보세요.' }],
+    createdAt: new Date().toISOString(),
+  }
+}
+
+export function planFrom(id: number, readiness: CompanyReadinessDto): CompanyPlanDto {
+  const gaps = readiness.missingSkills.slice(0, 3).map((skill, i) => ({
+    skill,
+    why: `${readiness.company} 공고 ${readiness.topSkills.find((s) => s.name === skill)?.count ?? 1}건에서 요구합니다.`,
+    priority: (['high', 'medium', 'low'] as const)[Math.min(i, 2)],
+  }))
+  return {
+    id,
+    company: readiness.company,
+    readiness: readiness.readiness,
+    topSkills: readiness.topSkills,
+    missingSkills: readiness.missingSkills,
+    plan: {
+      summary: `${readiness.company} 공고에서 자주 요구하는 기술 중 ${readiness.topSkills.filter((s) => s.have).length}개를 이미 갖추고 있습니다. 부족한 기술을 작은 프로젝트로 채우면 준비도를 빠르게 올릴 수 있습니다.`,
+      gaps,
+      learningPlan: gaps.map((g) => ({ title: `${g.skill} 기초 익히기`, detail: `공식 문서의 입문 과정을 따라 하고, 기존 프로젝트에 ${g.skill}를 한 군데 적용해 봅니다.`, weeks: g.priority === 'high' ? 2 : 1 })),
+      projectIdeas: [`${readiness.company} 서비스의 한 화면을 골라 ${gaps[0]?.skill ?? '주요 기술'}로 다시 만들어 보기`],
+      resumeTips: ['공고에 자주 나오는 기술을 실제로 쓴 경험부터 위로 올리세요.'],
+      portfolioTips: ['README 첫 줄에 이 프로젝트로 해결한 문제를 적으세요.'],
+    },
     createdAt: new Date().toISOString(),
   }
 }

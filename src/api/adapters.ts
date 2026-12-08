@@ -3,12 +3,16 @@
 import type { LoginResult, User } from '../types/auth'
 import type { DashboardResponse, TargetCompany } from '../types/dashboard'
 import type { JobDetail, JobSummary, RecommendationResponse } from '../types/job'
+import type { CompanyPlan, CompanyPlanSummary, CompanyReadiness, TopSkill } from '../types/company'
 import type { SavedJob } from '../types/interest'
 import type { NotificationSettings } from '../types/notification'
 import type { PortfolioReview, PortfolioReviewSummary } from '../types/portfolio'
 import type { Profile, UploadedDocument } from '../types/profile'
 import type { Tailoring, TailoringSummary } from '../types/resume'
 import type {
+  CompanyPlanDto,
+  CompanyPlanSummaryDto,
+  CompanyReadinessDto,
   InterestDto,
   NotificationSettingsDto,
   PortfolioReviewDto,
@@ -16,6 +20,7 @@ import type {
   ReviewScoreDto,
   TailoringDto,
   TailoringSummaryDto,
+  TopSkillDto,
   DashboardDto,
   DocumentDto,
   ProfileDto,
@@ -269,6 +274,56 @@ export function toPortfolioReviewSummary(dto: PortfolioReviewSummaryDto): Portfo
     company: dto.company ?? null,
     source: dto.source ?? null,
     averageScore: dto.averageScore ?? 0,
+    createdAt: toDateTime(dto.createdAt),
+  }
+}
+
+// ── F-07 희망 기업 ─────────────────────────────────────────
+function toTopSkill(dto: TopSkillDto): TopSkill {
+  return {
+    name: dto.name,
+    count: dto.count ?? 0,
+    ratio: Math.round((dto.ratio ?? 0) * 100), // 0~1 → %
+    have: dto.have ?? false,
+  }
+}
+
+export function toCompanyReadiness(dto: CompanyReadinessDto): CompanyReadiness {
+  return {
+    company: dto.company,
+    postingCount: dto.postingCount ?? 0,
+    openPostings: dto.openPostings ?? 0,
+    newPostings: dto.newPostings ?? 0,
+    readiness: toPercent(dto.readiness ?? 0),
+    topSkills: (dto.topSkills ?? []).map(toTopSkill),
+    missingSkills: dto.missingSkills ?? [],
+    sampleJobs: (dto.sampleJobs ?? []).map((j) => ({ id: j.id, title: j.title, url: j.url ?? null })),
+  }
+}
+
+export function toCompanyPlan(dto: CompanyPlanDto): CompanyPlan {
+  const plan = dto.plan
+  return {
+    id: String(dto.id),
+    company: dto.company,
+    readiness: toPercent(dto.readiness ?? 0),
+    topSkills: (dto.topSkills ?? []).map(toTopSkill),
+    missingSkills: dto.missingSkills ?? [],
+    summary: plan?.summary ?? '',
+    gaps: plan?.gaps ?? [],
+    learningPlan: plan?.learningPlan ?? [],
+    projectIdeas: plan?.projectIdeas ?? [],
+    resumeTips: plan?.resumeTips ?? [],
+    portfolioTips: plan?.portfolioTips ?? [],
+    createdAt: toDateTime(dto.createdAt),
+  }
+}
+
+export function toCompanyPlanSummary(dto: CompanyPlanSummaryDto): CompanyPlanSummary {
+  return {
+    id: String(dto.id),
+    company: dto.company,
+    readiness: toPercent(dto.readiness ?? 0),
     createdAt: toDateTime(dto.createdAt),
   }
 }

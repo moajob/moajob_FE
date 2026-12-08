@@ -1,11 +1,12 @@
 import { createBrowserRouter } from 'react-router-dom'
 import Layout from './components/Layout'
 import RequireAuth from './components/RequireAuth'
+import CompaniesPage from './pages/CompaniesPage'
+import CompanyPlanPage from './pages/CompanyPlanPage'
 import DashboardPage from './pages/DashboardPage'
 import JobDetailPage from './pages/JobDetailPage'
 import JobListPage from './pages/JobListPage'
 import LoginPage from './pages/LoginPage'
-import Placeholder from './pages/Placeholder'
 import NotificationSettingsPage from './pages/NotificationSettingsPage'
 import PortfolioPage from './pages/PortfolioPage'
 import PortfolioReviewPage from './pages/PortfolioReviewPage'
@@ -38,7 +39,8 @@ export const router = createBrowserRouter([
       { path: '/saved', element: <SavedJobsPage /> },
       // 마감 알림 메일의 "설정" 링크도 이 주소입니다.
       { path: '/settings/notifications', element: <NotificationSettingsPage /> },
-      { path: '/companies', element: <Placeholder title="9. 희망 기업 맞춤 설계" /> },
+      { path: '/companies', element: <CompaniesPage /> },
+      { path: '/companies/plans/:id', element: <CompanyPlanPage /> },
     ],
   },
 ])
