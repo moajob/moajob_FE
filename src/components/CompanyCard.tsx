@@ -7,7 +7,7 @@ const BG = ['bg-deep-blue', 'bg-deep-green', 'bg-deep-violet', 'bg-deep-gray']
 export default function CompanyCard({ company, index }: { company: TargetCompany; index: number }) {
   return (
     <Link
-      to={`/companies?id=${company.id}`}
+      to={`/companies?id=${encodeURIComponent(company.id)}`}
       className={`flex min-h-[132px] flex-col justify-between gap-7 rounded-panel p-6 text-white transition-transform hover:-translate-y-0.5 ${BG[index % BG.length]}`}
     >
       <span className="text-xl font-bold">{company.name}</span>

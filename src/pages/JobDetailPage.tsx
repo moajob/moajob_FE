@@ -111,21 +111,36 @@ function DetailView({ job }: { job: JobDetail }) {
         <div>
           <div className="mb-2 flex items-baseline justify-between">
             <h2 className="text-[15px] font-bold">내 적합도</h2>
-            <span className="text-[26px] font-bold text-primary">{job.fitScore}점</span>
+            {job.fitScore === null ? (
+              <span className="text-[26px] font-bold text-ink-faint">-</span>
+            ) : (
+              <span className="text-[26px] font-bold text-primary">{job.fitScore}점</span>
+            )}
           </div>
           <div
             className="h-2 rounded-full bg-fill"
             role="progressbar"
             aria-label="적합도"
-            aria-valuenow={job.fitScore}
+            aria-valuenow={job.fitScore ?? undefined}
+            aria-valuetext={job.fitScore === null ? '적합도 없음' : undefined}
             aria-valuemin={0}
             aria-valuemax={100}
           >
-            <div className="h-2 rounded-full bg-primary" style={{ width: `${job.fitScore}%` }} />
+            <div className="h-2 rounded-full bg-primary" style={{ width: `${job.fitScore ?? 0}%` }} />
           </div>
+          {job.fitScore === null && (
+            <p className="mt-3 text-[13px] leading-[1.6] text-ink-muted">
+              마감된 공고처럼 추천 범위 밖에 있는 공고라 적합도를 계산하지 않았어요.
+            </p>
+          )}
         </div>
-        <SkillGroup title="갖춘 기술" empty="겹치는 기술이 아직 없어요." skills={job.matchedSkills} matched />
-        <SkillGroup title="더 준비할 기술" empty="부족한 기술이 없어요." skills={job.missingSkills} matched={false} />
+        {/* 적합도가 없으면 기술 비교도 빈 배열로 와서, "겹치는 기술이 없어요"로 오해하지 않게 숨깁니다 */}
+        {job.fitScore !== null && (
+          <>
+            <SkillGroup title="갖춘 기술" empty="겹치는 기술이 아직 없어요." skills={job.matchedSkills} matched />
+            <SkillGroup title="더 준비할 기술" empty="부족한 기술이 없어요." skills={job.missingSkills} matched={false} />
+          </>
+        )}
         {job.sourceUrl ? (
           <a
             href={job.sourceUrl}

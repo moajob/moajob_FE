@@ -1,6 +1,29 @@
-// 가짜 서버가 돌려줄 데이터입니다. 실제 서버처럼 "서버 응답 모양"(DTO)으로 만듭니다.
+// 가짜 서버가 돌려줄 데이터입니다. 실제 서버처럼 "서버 응답 모양"(DTO, ../moajob_BE/docs/API.md)으로 만듭니다.
 // 화면용 모양으로 바꾸는 일은 src/api/adapters.ts가 합니다.
-import type { DashboardDto, JobDetailDto, JobDto, RecommendationDto } from '../api/dto'
+import type {
+  CompanyReadinessDto,
+  DashboardDto,
+  JobDetailDto,
+  JobDto,
+  ProfileDto,
+  RecommendationDto,
+  TargetCompanyDto,
+} from '../api/dto'
+
+// 체험계정의 프로필 (새로 가입한 회원은 비어 있는 프로필로 시작)
+export const sampleProfile: ProfileDto = {
+  skills: ['React', 'TypeScript', 'JavaScript', 'Java'],
+  years: 0,
+  desiredRoles: ['프론트엔드'],
+  locations: ['서울', '경기'],
+}
+
+// PDF·Word·한글 파일은 브라우저에서 글을 뽑을 수 없어서, 가짜 서버는 이 예시 글을 돌려줍니다.
+export function sampleDocumentText(kind: 'resumes' | 'portfolios') {
+  return kind === 'resumes'
+    ? '(가짜 서버 예시) 이 자리에는 올린 이력서 파일에서 뽑은 글이 들어갑니다.\n실제 서버에 연결하면 파일의 내용이 그대로 보입니다.'
+    : '(가짜 서버 예시) 이 자리에는 올린 포트폴리오 파일에서 뽑은 글이 들어갑니다.\n실제 서버에 연결하면 파일의 내용이 그대로 보입니다.'
+}
 
 // 오늘 기준 n일 뒤 날짜(YYYY-MM-DD). D-day가 언제 열어도 자연스럽게 보이도록 씁니다.
 function daysFromToday(n: number) {
@@ -11,51 +34,133 @@ function daysFromToday(n: number) {
   return `${d.getFullYear()}-${mm}-${dd}`
 }
 
-function today() {
-  return daysFromToday(0)
+// 실제 서버처럼 추천 목록의 마감은 UTC 시각으로 줍니다.
+// 'YYYY-MM-DDT14:59:59Z'는 한국 시간으로 그날 23:59:59입니다.
+function deadlineIn(days: number) {
+  return `${daysFromToday(days)}T14:59:59Z`
+}
+
+// UTC 시각 → 한국 날짜 (상세 응답은 날짜만 줍니다)
+const KOREA_DATE = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' })
+function koreaDate(time: string | null) {
+  return time ? KOREA_DATE.format(new Date(time)) : null
 }
 
 // 아래 회사와 공고는 모두 화면 확인용 예시입니다.
+// id는 실제처럼 '#'이 들어간 문자열이라 주소에 넣을 때 인코딩이 필요합니다 (sample#1 → sample%231).
 const SOURCE = '예시 출처'
-const url = (id: number) => `https://example.com/jobs/${id}`
 
-export const todayJobs: JobDto[] = [
-  { id: 1, company: '데브브릿지', title: '프론트엔드 개발자 (신입)', fitScore: 92, matchedSkills: ['React', 'TypeScript'], missingSkills: ['Next.js'], location: '서울 강남', career: '신입', deadline: daysFromToday(12), source: SOURCE, sourceUrl: url(1), saved: false },
-  { id: 2, company: '클라우드랩', title: '웹 풀스택 개발자', fitScore: 85, matchedSkills: ['Java', 'React'], missingSkills: ['AWS'], location: '판교', career: '신입~2년', deadline: daysFromToday(9), source: SOURCE, sourceUrl: url(2), saved: true },
-  { id: 3, company: '핀트리', title: '주니어 백엔드 개발자', fitScore: 78, matchedSkills: ['Spring Boot'], missingSkills: ['Kafka', 'Docker'], location: '서울 성수', career: '신입', deadline: daysFromToday(21), source: SOURCE, sourceUrl: url(3), saved: false },
-  { id: 4, company: '스튜디오온', title: 'UI 개발자 (React)', fitScore: 74, matchedSkills: ['React', 'CSS'], missingSkills: ['Storybook'], location: '서울 마포', career: '1년 이상', deadline: null, source: SOURCE, sourceUrl: url(4), saved: false },
-]
+// 체험계정의 희망 기업 (새로 가입한 회원은 비어 있음)
+export const sampleWishes = ['데브브릿지', '클라우드랩', '핀트리', '모빌리티원']
 
-// id 5는 서버가 마감일에 시간까지 붙여 보내는 경우를 흉내 냅니다 (adapters.ts가 날짜만 남김)
-export const closingJobs: JobDto[] = [
-  { id: 5, company: '모빌리티원', title: '프론트엔드 엔지니어', fitScore: 88, matchedSkills: ['React', 'Redux'], missingSkills: ['GraphQL'], location: '서울 강남', career: '신입', deadline: `${daysFromToday(1)}T23:59:00`, source: SOURCE, sourceUrl: url(5), saved: true },
-  { id: 6, company: '헬스노트', title: '웹 프론트엔드 인턴', fitScore: 81, matchedSkills: ['JavaScript', 'HTML'], missingSkills: ['Vue'], location: '춘천', career: '인턴', deadline: daysFromToday(3), source: SOURCE, sourceUrl: url(6), saved: false },
-  { id: 7, company: '러닝메이트', title: '에듀테크 풀스택 개발자', fitScore: 76, matchedSkills: ['Node.js'], missingSkills: ['NestJS', 'AWS'], location: '원격', career: '신입', deadline: daysFromToday(3), source: SOURCE, sourceUrl: url(7), saved: false },
-  { id: 8, company: '그린로지스', title: '물류 플랫폼 웹 개발자', fitScore: 70, matchedSkills: ['Java'], missingSkills: ['React', 'Docker'], location: '경기 안양', career: '신입', deadline: daysFromToday(5), source: SOURCE, sourceUrl: url(8), saved: false },
-]
-
-export const recommendations: RecommendationDto = {
-  baseDate: today(),
-  jobs: [...todayJobs, ...closingJobs].sort((a, b) => b.fitScore - a.fitScore),
+// saved·wishCompany는 회원마다 달라서 handlers.ts가 응답할 때 withUser()로 채웁니다
+function job(n: number, fields: Omit<JobDto, 'id' | 'source' | 'sourceUrl' | 'wishCompany' | 'saved'>): JobDto {
+  return {
+    id: `sample#${n}`,
+    ...fields,
+    source: SOURCE,
+    sourceUrl: `https://example.com/jobs/${n}`,
+    wishCompany: false,
+    saved: false,
+  }
 }
 
-export const dashboard: DashboardDto = {
-  userName: '준원',
-  newJobCount: 12,
-  todayJobs,
-  closingJobs,
-  targetCompanies: [
-    { id: 1, name: '데브브릿지', newPostings: 3, readiness: 72 },
-    { id: 2, name: '클라우드랩', newPostings: 1, readiness: 58 },
-    { id: 3, name: '핀트리', newPostings: 2, readiness: 45 },
-    { id: 4, name: '모빌리티원', newPostings: 4, readiness: 80 },
-  ],
+export const todayJobs: JobDto[] = [
+  job(1, { company: '데브브릿지', title: '프론트엔드 개발자 (신입)', fitScore: 92, matchedSkills: ['React', 'TypeScript'], missingSkills: ['Next.js'], location: '서울 강남', career: '신입', deadline: deadlineIn(12) }),
+  job(2, { company: '클라우드랩', title: '웹 풀스택 개발자', fitScore: 85, matchedSkills: ['Java', 'React'], missingSkills: ['AWS'], location: '판교', career: '신입~2년', deadline: deadlineIn(9) }),
+  job(3, { company: '핀트리', title: '주니어 백엔드 개발자', fitScore: 78, matchedSkills: ['Spring Boot'], missingSkills: ['Kafka', 'Docker'], location: '서울 성수', career: '신입', deadline: deadlineIn(21) }),
+  job(4, { company: '스튜디오온', title: 'UI 개발자 (React)', fitScore: 74, matchedSkills: ['React', 'CSS'], missingSkills: ['Storybook'], location: '서울 마포', career: '1년 이상', deadline: null }),
+]
+
+// sample#5는 UTC로는 오늘 15:00, 한국 시간으로는 내일 00:00인 마감입니다.
+// adapters.ts가 한국 날짜로 바꾸므로 화면에는 D-1로 보여야 합니다.
+export const closingJobs: JobDto[] = [
+  job(5, { company: '모빌리티원', title: '프론트엔드 엔지니어', fitScore: 88, matchedSkills: ['React', 'Redux'], missingSkills: ['GraphQL'], location: '서울 강남', career: '신입', deadline: `${daysFromToday(0)}T15:00:00Z` }),
+  job(6, { company: '헬스노트', title: '웹 프론트엔드 인턴', fitScore: 81, matchedSkills: ['JavaScript', 'HTML'], missingSkills: ['Vue'], location: '춘천', career: '인턴', deadline: deadlineIn(3) }),
+  job(7, { company: '러닝메이트', title: '에듀테크 풀스택 개발자', fitScore: 76, matchedSkills: ['Node.js'], missingSkills: ['NestJS', 'AWS'], location: '원격', career: '신입', deadline: deadlineIn(3) }),
+  job(8, { company: '그린로지스', title: '물류 플랫폼 웹 개발자', fitScore: 70, matchedSkills: ['Java'], missingSkills: ['React', 'Docker'], location: '경기 안양', career: '신입', deadline: deadlineIn(5) }),
+]
+
+export const allJobs = [...todayJobs, ...closingJobs]
+
+// 회원마다 다른 값(관심 공고 저장 여부, 희망 기업)을 공고에 반영합니다
+export interface UserView {
+  savedIds: Set<string>
+  wishes: string[]
+  skills: string[]
+}
+
+// 서버처럼 "(주)"와 띄어쓰기를 무시하고, 이름이 포함되면 같은 회사로 봅니다
+function normalizeCompany(name: string) {
+  return name.replace(/\(주\)|주식회사|\s/g, '').toLowerCase()
+}
+
+export function sameCompany(wish: string, company: string) {
+  const a = normalizeCompany(wish)
+  const b = normalizeCompany(company)
+  return a.length > 0 && (b.includes(a) || a.includes(b))
+}
+
+function withUser<T extends JobDto | JobDetailDto>(job: T, view: UserView): T {
+  return {
+    ...job,
+    saved: view.savedIds.has(job.id),
+    wishCompany: job.fitScore !== null && view.wishes.some((w) => sameCompany(w, job.company)),
+  }
+}
+
+// 희망 기업 공고가 위로, 그다음 적합도 순 (실제 서버와 같은 규칙)
+function ranked(view: UserView) {
+  return allJobs
+    .map((j) => withUser(j, view))
+    .sort((a, b) => Number(b.wishCompany) - Number(a.wishCompany) || b.fitScore - a.fitScore)
+}
+
+export function recommendationsFor(view: UserView): RecommendationDto {
+  return { baseDate: new Date().toISOString(), jobs: ranked(view) }
+}
+
+// 희망 기업 준비도: 그 회사 공고에서 요구한 기술을 세고, 내 프로필에 있는 비율을 요구 빈도로 가중해 계산
+export function readinessFor(company: string, skills: string[]): CompanyReadinessDto {
+  const jobs = allJobs.filter((j) => sameCompany(company, j.company))
+  const mine = new Set(skills.map((s) => s.toLowerCase()))
+  const counts = new Map<string, number>()
+  for (const j of jobs) for (const s of [...j.matchedSkills, ...j.missingSkills]) counts.set(s, (counts.get(s) ?? 0) + 1)
+  const topSkills = [...counts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 10)
+    .map(([name, count]) => ({ name, count, ratio: Math.round((count / jobs.length) * 100) / 100, have: mine.has(name.toLowerCase()) }))
+  const total = topSkills.reduce((sum, s) => sum + s.count, 0)
+  const haveSum = topSkills.filter((s) => s.have).reduce((sum, s) => sum + s.count, 0)
+  return {
+    company,
+    postingCount: jobs.length,
+    openPostings: jobs.length,
+    newPostings: Math.min(jobs.length, 2),
+    readiness: total ? Math.round((haveSum / total) * 100) : 0,
+    topSkills,
+    missingSkills: topSkills.filter((s) => !s.have).map((s) => s.name),
+    sampleJobs: jobs.slice(0, 3).map((j) => ({ id: j.id, title: j.title, url: j.sourceUrl })),
+  }
+}
+
+// 대시보드의 이름은 로그인한 닉네임을 씁니다.
+export function dashboardFor(userName: string, view: UserView): DashboardDto {
+  const jobs = ranked(view)
+  const closing = jobs
+    .filter((j) => j.deadline && new Date(j.deadline).getTime() - Date.now() < 7 * 86_400_000)
+    .sort((a, b) => (a.deadline ?? '').localeCompare(b.deadline ?? ''))
+  const targetCompanies: TargetCompanyDto[] = view.wishes.map((name) => {
+    const r = readinessFor(name, view.skills)
+    return { id: name, name, newPostings: r.newPostings, readiness: r.readiness }
+  })
+  return { userName, newJobCount: jobs.length, todayJobs: jobs.slice(0, 4), closingJobs: closing.slice(0, 4), targetCompanies }
 }
 
 // A7. 공고 상세. 목록의 공고 8개 모두 상세를 열 수 있게 만듭니다.
-// id 1은 본문이 있는 공고(회사 채용페이지), 나머지는 목록만 주는 출처처럼 본문을 비워 둡니다.
+// sample#1은 본문이 있는 공고(회사 채용페이지), 나머지는 목록만 주는 출처처럼 본문을 비워 둡니다.
 const DETAIL_EXTRA: Record<string, Partial<JobDetailDto>> = {
-  '1': {
+  'sample#1': {
     jobType: '정규직',
     education: '학력무관',
     skills: ['React', 'TypeScript', 'Next.js', 'Git'],
@@ -67,20 +172,54 @@ const DETAIL_EXTRA: Record<string, Partial<JobDetailDto>> = {
   },
 }
 
+// 추천 범위 밖 공고(이미 마감). 실제 서버처럼 fitScore: null, 기술 비교는 빈 배열입니다.
+// 목록에는 없고 /jobs/sample%239 주소로만 열 수 있습니다.
+const OUT_OF_RANGE: JobDetailDto = {
+  id: 'sample#9',
+  company: '오픈스택스',
+  title: '백엔드 개발자 (마감된 공고)',
+  fitScore: null,
+  matchedSkills: [],
+  missingSkills: [],
+  location: '서울 구로',
+  career: '신입',
+  deadline: daysFromToday(-2),
+  source: SOURCE,
+  sourceUrl: 'https://example.com/jobs/9',
+  wishCompany: false,
+  saved: false,
+  jobType: '정규직',
+  education: '',
+  salary: '',
+  skills: ['Java', 'Spring', 'MySQL'],
+  description: '',
+  requirements: ['Java 기초', 'REST API 이해'],
+  preferred: [],
+  postedAt: daysFromToday(-30),
+  collectedAt: daysFromToday(-2),
+}
+
 export function findJobDetail(id: string): JobDetailDto | undefined {
-  const job = [...todayJobs, ...closingJobs].find((j) => String(j.id) === id)
-  if (!job) return undefined
+  if (id === OUT_OF_RANGE.id) return OUT_OF_RANGE
+  const found = [...todayJobs, ...closingJobs].find((j) => j.id === id)
+  if (!found) return undefined
   return {
-    ...job,
+    ...found,
+    deadline: koreaDate(found.deadline), // 상세는 날짜만
     jobType: '',
     education: '',
     salary: '',
-    skills: [...(job.matchedSkills ?? []), ...(job.missingSkills ?? [])],
+    skills: [...found.matchedSkills, ...found.missingSkills],
     description: '',
     requirements: [],
     preferred: [],
     postedAt: daysFromToday(-3),
-    collectedAt: today(),
+    collectedAt: daysFromToday(0),
     ...DETAIL_EXTRA[id],
   }
+}
+
+export function findJobDetailFor(id: string, view: UserView): JobDetailDto | undefined {
+  const detail = findJobDetail(id)
+  return detail && withUser(detail, view)
 }

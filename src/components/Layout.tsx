@@ -1,4 +1,7 @@
-import { Link, NavLink, Outlet } from 'react-router-dom'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { clearToken } from '../api/auth'
+import { getMe } from '../api/profile'
 import Icon from './Icon'
 import Logo from './Logo'
 
@@ -10,6 +13,17 @@ const MENUS = [
 ]
 
 export default function Layout() {
+  const queryClient = useQueryClient()
+  const navigate = useNavigate()
+  // 헤더의 동그라미에 닉네임 첫 글자를 보여 줍니다
+  const { data: me } = useQuery({ queryKey: ['me'], queryFn: getMe, staleTime: Infinity })
+
+  function logout() {
+    clearToken()
+    queryClient.clear() // 다음 사용자에게 이전 데이터가 보이지 않게
+    navigate('/login', { replace: true })
+  }
+
   return (
     <div className="flex min-h-screen flex-col bg-white">
       <a
@@ -20,7 +34,7 @@ export default function Layout() {
       </a>
 
       <header className="sticky top-0 z-40 border-b border-line-soft bg-white/95 backdrop-blur">
-        <div className="mx-auto flex min-h-16 max-w-[1200px] flex-wrap items-center gap-x-4 gap-y-1 px-5 py-2 md:gap-x-10 md:px-6">
+        <div className="mx-auto flex min-h-16 max-w-[1200px] flex-wrap items-center gap-x-3 gap-y-1 sm:gap-x-4 px-5 py-2 md:gap-x-10 md:px-6">
           <Logo />
           <nav aria-label="주요 메뉴" className="order-3 flex w-full gap-6 overflow-x-auto text-[15px] font-medium md:order-none md:w-auto md:flex-1 md:gap-7">
             {MENUS.map((m) => (
@@ -35,7 +49,7 @@ export default function Layout() {
               </NavLink>
             ))}
           </nav>
-          <div className="ml-auto flex items-center gap-1 md:ml-0">
+          <div className="ml-auto flex items-center gap-0 sm:gap-1 md:ml-0">
             <button
               type="button"
               aria-label="검색"
@@ -54,14 +68,22 @@ export default function Layout() {
             <Link
               to="/profile"
               aria-label="내 정보"
-              className="ml-1 flex items-center gap-2 rounded-full border border-line p-1.5 text-sm font-medium hover:border-line-strong md:pr-3"
+              className="flex items-center gap-2 rounded-full sm:ml-1 border border-line p-1.5 text-sm font-medium hover:border-line-strong md:pr-3"
             >
-              {/* TODO: 로그인 연동 후 사용자 이름 첫 글자로 바꾸기 */}
               <span className="flex size-[30px] items-center justify-center rounded-full bg-primary-soft text-[13px] font-bold text-primary" aria-hidden="true">
-                준
+                {me ? Array.from(me.nickname)[0] : <Icon name="user" size={16} />}
               </span>
               <span className="hidden md:inline">내 정보</span>
             </Link>
+            {/* 좁은 화면에서는 헤더가 두 줄로 밀리지 않게 아이콘만, sm 이상은 글자로 보여 줍니다 */}
+            <button
+              type="button"
+              onClick={logout}
+              className="flex size-11 shrink-0 items-center justify-center rounded-control text-sm font-medium text-ink-sub hover:bg-fill hover:text-ink sm:ml-1 sm:w-auto sm:px-2.5"
+            >
+              <Icon name="logout" size={22} className="sm:hidden" />
+              <span className="sr-only sm:not-sr-only">로그아웃</span>
+            </button>
           </div>
         </div>
       </header>
