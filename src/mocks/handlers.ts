@@ -8,6 +8,7 @@ import type {
   InterestStatusDto,
   JobDetailDto,
   LoginResponseDto,
+  NotificationSettingsDto,
   PageDto,
   ProfileDto,
   UserDto,
@@ -211,6 +212,21 @@ function pageOf<T>(list: T[], request: Request): PageDto<T> {
   return { items: list.slice(page * size, page * size + size), page, size, totalElements: list.length }
 }
 
+const DEFAULT_NOTIFICATION: NotificationSettingsDto = { email: null, enabled: false, daysBefore: [3, 1] }
+const notificationSettings = new Map<string, NotificationSettingsDto>()
+
+// 실제 서버와 같은 규칙: 켜려면 메일 필수, daysBefore 1~5개·각 0~14, 응답은 큰 수부터 중복 없이
+function validateNotification(body: Partial<NotificationSettingsDto>): NotificationSettingsDto | string {
+  const email = body.email?.trim() || null
+  if (typeof body.enabled !== 'boolean') return 'enabled: 필수입니다'
+  if (body.enabled && !email) return 'email: 알림을 켜려면 메일 주소가 필요합니다'
+  if (email && (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) return 'email: 메일 형식이 아닙니다'
+  const days = body.daysBefore
+  if (!Array.isArray(days) || days.length < 1 || days.length > 5) return 'daysBefore: 1개 이상 5개 이하여야 합니다'
+  if (days.some((d) => !Number.isInteger(d) || d < 0 || d > 14)) return 'daysBefore: 0 이상 14 이하여야 합니다'
+  return { email, enabled: body.enabled, daysBefore: [...new Set(days)].sort((a, b) => b - a) }
+}
+
 // API를 하나씩 추가할 때마다 여기에 가짜 응답을 등록합니다.
 export const handlers = [
   // F-01 내 정보
@@ -354,6 +370,25 @@ export const handlers = [
     const updated: InterestDto = { ...existing, status: body.status as InterestStatusDto, statusChangedAt: new Date().toISOString() }
     mine.set(jobId, updated)
     return HttpResponse.json(updated)
+  }),
+
+  // ── F-06 마감 알림 설정 ───────────────────────────────────
+  http.get(`${API}/api/notifications/settings`, async ({ request }) => {
+    await delay(300)
+    const nickname = authUser(request)
+    if (!nickname) return unauthorized()
+    return HttpResponse.json(notificationSettings.get(nickname) ?? DEFAULT_NOTIFICATION)
+  }),
+
+  http.put(`${API}/api/notifications/settings`, async ({ request }) => {
+    await delay(500)
+    const nickname = authUser(request)
+    if (!nickname) return unauthorized()
+    const body = (await request.json().catch(() => ({}))) as Partial<NotificationSettingsDto>
+    const result = validateNotification(body)
+    if (typeof result === 'string') return fail(400, 'INVALID_REQUEST', result)
+    notificationSettings.set(nickname, result)
+    return HttpResponse.json(result)
   }),
 
 ]

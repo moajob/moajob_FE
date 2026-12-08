@@ -6,6 +6,7 @@ import JobDetailPage from './pages/JobDetailPage'
 import JobListPage from './pages/JobListPage'
 import LoginPage from './pages/LoginPage'
 import Placeholder from './pages/Placeholder'
+import NotificationSettingsPage from './pages/NotificationSettingsPage'
 import ProfilePage from './pages/ProfilePage'
 import SavedJobsPage from './pages/SavedJobsPage'
 
@@ -31,7 +32,7 @@ export const router = createBrowserRouter([
       { path: '/portfolio', element: <Placeholder title="6. 포트폴리오 피드백" /> },
       { path: '/saved', element: <SavedJobsPage /> },
       // 마감 알림 메일의 "설정" 링크도 이 주소입니다.
-      { path: '/settings/notifications', element: <Placeholder title="8. 알림 설정" /> },
+      { path: '/settings/notifications', element: <NotificationSettingsPage /> },
       { path: '/companies', element: <Placeholder title="9. 희망 기업 맞춤 설계" /> },
     ],
   },

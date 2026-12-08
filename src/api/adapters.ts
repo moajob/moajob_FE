@@ -4,9 +4,11 @@ import type { LoginResult, User } from '../types/auth'
 import type { DashboardResponse, TargetCompany } from '../types/dashboard'
 import type { JobDetail, JobSummary, RecommendationResponse } from '../types/job'
 import type { SavedJob } from '../types/interest'
+import type { NotificationSettings } from '../types/notification'
 import type { Profile, UploadedDocument } from '../types/profile'
 import type {
   InterestDto,
+  NotificationSettingsDto,
   DashboardDto,
   DocumentDto,
   ProfileDto,
@@ -180,4 +182,18 @@ export function toSavedJob(dto: InterestDto): SavedJob {
     status: dto.status,
     savedAt: toDateTime(dto.savedAt),
   }
+}
+
+// ── F-06 알림 설정 ─────────────────────────────────────────
+export function toNotificationSettings(dto: NotificationSettingsDto): NotificationSettings {
+  return {
+    email: dto.email ?? '',
+    enabled: dto.enabled ?? false,
+    daysBefore: [...(dto.daysBefore ?? [])].sort((a, b) => b - a),
+  }
+}
+
+export function toNotificationSettingsDto(settings: NotificationSettings): NotificationSettingsDto {
+  const email = settings.email.trim()
+  return { email: email || null, enabled: settings.enabled, daysBefore: settings.daysBefore }
 }

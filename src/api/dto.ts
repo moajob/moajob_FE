@@ -137,6 +137,13 @@ export interface InterestDto {
   statusChangedAt: string // UTC 시각
 }
 
+// ── F-06 마감 알림 설정 GET·PUT /api/notifications/settings ──
+export interface NotificationSettingsDto {
+  email: string | null // 켜려면 필수
+  enabled: boolean
+  daysBefore: number[] // 1~5개, 각 0~14. 응답은 큰 수부터 정렬·중복 제거
+}
+
 export interface TopSkillDto {
   name: string
   count: number
