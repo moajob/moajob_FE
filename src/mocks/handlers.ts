@@ -10,6 +10,8 @@ import type {
   LoginResponseDto,
   NotificationSettingsDto,
   PageDto,
+  PortfolioReviewDto,
+  PortfolioReviewRequestDto,
   ProfileDto,
   TailoringDto,
   TailoringRequestDto,
@@ -20,6 +22,7 @@ import {
   findJobDetail,
   findJobDetailFor,
   recommendationsFor,
+  reviewFrom,
   sampleDocumentText,
   sampleProfile,
   sampleWishes,
@@ -232,6 +235,7 @@ function validateNotification(body: Partial<NotificationSettingsDto>): Notificat
 
 // AI 결과 기록 (최신이 앞)
 const tailorings = new Map<string, TailoringDto[]>()
+const reviews = new Map<string, PortfolioReviewDto[]>()
 
 function listOf<T>(store: Map<string, T[]>, nickname: string): T[] {
   let list = store.get(nickname)
@@ -446,6 +450,50 @@ export const handlers = [
     const nickname = authUser(request)
     if (!nickname) return unauthorized()
     const found = findById(listOf(tailorings, nickname), params.id)
+    if (found === 'bad') return fail(400, 'INVALID_REQUEST', 'id: 숫자여야 합니다')
+    if (!found) return fail(404, 'NOT_FOUND', '기록을 찾을 수 없습니다')
+    return HttpResponse.json(found)
+  }),
+
+  // ── F-05 포트폴리오 피드백 (LLM: 4초 지연) ────────────────
+  http.post(`${API}/api/portfolios/reviews`, async ({ request }) => {
+    const nickname = authUser(request)
+    if (!nickname) return unauthorized()
+    const body = (await request.json().catch(() => ({}))) as Partial<PortfolioReviewRequestDto>
+    const text = body.portfolioText?.trim() ?? ''
+    const url = body.portfolioUrl?.trim() ?? ''
+    if (text.length > 30_000) return fail(400, 'INVALID_REQUEST', 'portfolioText: 30000자 이하여야 합니다')
+    let source: string | null = null
+    if (url) {
+      const match = url.match(/^https:\/\/github\.com\/([\w.-]+)(?:\/([\w.-]+))?\/?$/)
+      if (!match) return fail(400, 'INVALID_REQUEST', 'GitHub 주소만 읽을 수 있습니다. https://github.com/아이디/저장소 모양으로 적어 주세요. 노션 등은 글로 붙여 넣어 주세요')
+      // 가짜 서버: 저장소 이름에 private이 들어가면 비공개 저장소처럼 거절합니다
+      if (url.includes('private')) return fail(400, 'INVALID_REQUEST', '저장소를 읽을 수 없습니다. 공개 저장소인지 확인해 주세요')
+      source = match[2] ? `${match[1]}/${match[2]}` : match[1]
+    }
+    const content = text || (url ? `# ${source}\n프로젝트 소개와 실행 방법이 적힌 README` : documents.get(`${nickname}:portfolios`)?.text)
+    if (!content) return fail(400, 'INVALID_REQUEST', '포트폴리오 글이 없습니다. 글이나 GitHub 주소를 적거나 내 정보에서 포트폴리오 파일을 올려 주세요')
+    const job = body.jobId ? findJobDetail(body.jobId) : undefined
+    if (body.jobId && !job) return fail(404, 'NOT_FOUND', '공고를 찾을 수 없습니다')
+    await delay(4000) // AI가 피드백을 쓰는 시간 흉내
+    const result = reviewFrom(nextId(), content, source, job)
+    listOf(reviews, nickname).unshift(result)
+    return HttpResponse.json(result, { status: 201 })
+  }),
+
+  http.get(`${API}/api/portfolios/reviews`, async ({ request }) => {
+    await delay(300)
+    const nickname = authUser(request)
+    if (!nickname) return unauthorized()
+    const items = listOf(reviews, nickname).map(({ id, jobTitle, company, source, averageScore, createdAt }) => ({ id, jobTitle, company, source, averageScore, createdAt }))
+    return HttpResponse.json(pageOf(items, request))
+  }),
+
+  http.get(`${API}/api/portfolios/reviews/:id`, async ({ request, params }) => {
+    await delay(300)
+    const nickname = authUser(request)
+    if (!nickname) return unauthorized()
+    const found = findById(listOf(reviews, nickname), params.id)
     if (found === 'bad') return fail(400, 'INVALID_REQUEST', 'id: 숫자여야 합니다')
     if (!found) return fail(404, 'NOT_FOUND', '기록을 찾을 수 없습니다')
     return HttpResponse.json(found)

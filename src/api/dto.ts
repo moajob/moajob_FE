@@ -181,6 +181,47 @@ export interface TailoringSummaryDto {
   createdAt: string
 }
 
+// ── F-05 포트폴리오 피드백 ───────────────────────────────────
+// portfolioText·portfolioUrl이 둘 다 비면 올려 둔 내 포트폴리오를 씁니다.
+export interface PortfolioReviewRequestDto {
+  portfolioText?: string // 30,000자 이하
+  portfolioUrl?: string // 공개 GitHub 주소만
+  jobId?: string // 주면 그 공고 기준으로 평가
+}
+
+export interface ReviewScoreDto {
+  score: number // 1~5
+  evidence: string
+}
+
+export interface PortfolioReviewDto {
+  id: number
+  jobId: string | null
+  jobTitle: string | null
+  company: string | null
+  source: string | null // GitHub로 읽었으면 '아이디/저장소'
+  scores: {
+    projectDescription: ReviewScoreDto
+    techRationale: ReviewScoreDto
+    problemSolving: ReviewScoreDto
+    documentation: ReviewScoreDto
+  }
+  averageScore: number // 소수 첫째 자리
+  strengths: string[]
+  improvements: string[]
+  suggestions: { target: string; suggestion: string }[]
+  createdAt: string
+}
+
+export interface PortfolioReviewSummaryDto {
+  id: number
+  jobTitle: string | null
+  company: string | null
+  source: string | null
+  averageScore: number
+  createdAt: string
+}
+
 export interface TopSkillDto {
   name: string
   count: number

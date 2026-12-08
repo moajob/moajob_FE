@@ -2,6 +2,7 @@
 // 화면용 모양으로 바꾸는 일은 src/api/adapters.ts가 합니다.
 import type {
   CompanyReadinessDto,
+  PortfolioReviewDto,
   TailoringDto,
   DashboardDto,
   JobDetailDto,
@@ -254,6 +255,35 @@ export function tailoringFrom(id: number, job: JobDetailDto, resumeText: string,
     emphasizedSkills: emphasized,
     missingRequirements: missing,
     unverifiedSkills: job.id === UNVERIFIED_DEMO_JOB && missing.length ? [missing[0]] : [],
+    createdAt: new Date().toISOString(),
+  }
+}
+
+// 글 길이와 단어로 점수를 정합니다 (같은 글이면 같은 점수)
+function scoreOf(text: string, words: string[]) {
+  const hits = words.filter((w) => text.includes(w)).length
+  return Math.min(5, Math.max(1, 1 + hits + (text.length > 400 ? 1 : 0)))
+}
+
+export function reviewFrom(id: number, text: string, source: string | null, job: JobDetailDto | undefined): PortfolioReviewDto {
+  const scores = {
+    projectDescription: { score: scoreOf(text, ['목표', '사용자', '기능', '소개']), evidence: '프로젝트의 목적과 주요 기능을 소개하는 부분을 근거로 평가했습니다.' },
+    techRationale: { score: scoreOf(text, ['선택', '이유', '비교', '도입']), evidence: '기술을 고른 이유를 설명한 문장이 있는지 확인했습니다.' },
+    problemSolving: { score: scoreOf(text, ['문제', '해결', '개선', '성능']), evidence: '겪은 문제와 해결 과정을 적은 부분을 근거로 평가했습니다.' },
+    documentation: { score: scoreOf(text, ['#', '설치', '실행', 'README']), evidence: '제목 구조와 실행 방법 안내가 있는지 확인했습니다.' },
+  }
+  const values = Object.values(scores).map((s) => s.score)
+  return {
+    id,
+    jobId: job?.id ?? null,
+    jobTitle: job?.title ?? null,
+    company: job?.company ?? null,
+    source,
+    scores,
+    averageScore: Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 10) / 10,
+    strengths: ['프로젝트에서 맡은 역할이 분명하게 드러납니다.'],
+    improvements: ['기술을 고른 이유를 다른 선택지와 비교해 한두 문장 덧붙이면 좋습니다.', '문제를 해결한 뒤 달라진 점을 숫자로 보여 주면 설득력이 커집니다.'],
+    suggestions: [{ target: '프로젝트 소개 첫 문단', suggestion: '누구의 어떤 불편을 해결하는 서비스인지 한 문장으로 먼저 적어 보세요.' }],
     createdAt: new Date().toISOString(),
   }
 }

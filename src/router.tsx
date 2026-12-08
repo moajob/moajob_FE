@@ -7,6 +7,8 @@ import JobListPage from './pages/JobListPage'
 import LoginPage from './pages/LoginPage'
 import Placeholder from './pages/Placeholder'
 import NotificationSettingsPage from './pages/NotificationSettingsPage'
+import PortfolioPage from './pages/PortfolioPage'
+import PortfolioReviewPage from './pages/PortfolioReviewPage'
 import ProfilePage from './pages/ProfilePage'
 import ResumeTailorPage from './pages/ResumeTailorPage'
 import SavedJobsPage from './pages/SavedJobsPage'
@@ -31,7 +33,8 @@ export const router = createBrowserRouter([
       // 정적 경로라 /resumes/:id보다 먼저 잡힙니다.
       { path: '/resumes/tailor', element: <ResumeTailorPage /> },
       { path: '/resumes/:id', element: <TailoringResultPage /> },
-      { path: '/portfolio', element: <Placeholder title="6. 포트폴리오 피드백" /> },
+      { path: '/portfolio', element: <PortfolioPage /> },
+      { path: '/portfolio/reviews/:id', element: <PortfolioReviewPage /> },
       { path: '/saved', element: <SavedJobsPage /> },
       // 마감 알림 메일의 "설정" 링크도 이 주소입니다.
       { path: '/settings/notifications', element: <NotificationSettingsPage /> },

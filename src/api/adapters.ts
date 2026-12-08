@@ -5,11 +5,15 @@ import type { DashboardResponse, TargetCompany } from '../types/dashboard'
 import type { JobDetail, JobSummary, RecommendationResponse } from '../types/job'
 import type { SavedJob } from '../types/interest'
 import type { NotificationSettings } from '../types/notification'
+import type { PortfolioReview, PortfolioReviewSummary } from '../types/portfolio'
 import type { Profile, UploadedDocument } from '../types/profile'
 import type { Tailoring, TailoringSummary } from '../types/resume'
 import type {
   InterestDto,
   NotificationSettingsDto,
+  PortfolioReviewDto,
+  PortfolioReviewSummaryDto,
+  ReviewScoreDto,
   TailoringDto,
   TailoringSummaryDto,
   DashboardDto,
@@ -228,6 +232,43 @@ export function toTailoringSummary(dto: TailoringSummaryDto): TailoringSummary {
     jobId: dto.jobId,
     jobTitle: dto.jobTitle ?? '',
     company: dto.company ?? '',
+    createdAt: toDateTime(dto.createdAt),
+  }
+}
+
+// ── F-05 포트폴리오 피드백 ───────────────────────────────────
+function toScore(dto: ReviewScoreDto | undefined) {
+  return { score: Math.min(5, Math.max(1, Math.round(dto?.score ?? 1))), evidence: dto?.evidence ?? '' }
+}
+
+export function toPortfolioReview(dto: PortfolioReviewDto): PortfolioReview {
+  return {
+    id: String(dto.id),
+    jobId: dto.jobId ?? null,
+    jobTitle: dto.jobTitle ?? null,
+    company: dto.company ?? null,
+    source: dto.source ?? null,
+    scores: {
+      projectDescription: toScore(dto.scores?.projectDescription),
+      techRationale: toScore(dto.scores?.techRationale),
+      problemSolving: toScore(dto.scores?.problemSolving),
+      documentation: toScore(dto.scores?.documentation),
+    },
+    averageScore: dto.averageScore ?? 0,
+    strengths: dto.strengths ?? [],
+    improvements: dto.improvements ?? [],
+    suggestions: dto.suggestions ?? [],
+    createdAt: toDateTime(dto.createdAt),
+  }
+}
+
+export function toPortfolioReviewSummary(dto: PortfolioReviewSummaryDto): PortfolioReviewSummary {
+  return {
+    id: String(dto.id),
+    jobTitle: dto.jobTitle ?? null,
+    company: dto.company ?? null,
+    source: dto.source ?? null,
+    averageScore: dto.averageScore ?? 0,
     createdAt: toDateTime(dto.createdAt),
   }
 }
