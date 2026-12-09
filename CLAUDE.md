@@ -13,8 +13,8 @@
 
 | 역할 | 담당 범위 |
 |---|---|
-| 프론트엔드 (이 저장소) | 화면 10개, 가짜 API(MSW), 실제 API 연동, S3+CloudFront 배포 |
-| 백엔드 + AWS | API 서버, DB, 로그인, 파일 업로드(S3), 메일 알림(SES), 인프라 |
+| 프론트엔드 (이 저장소) | 화면 10개, 가짜 API(MSW), 실제 API 연동, 배포용 `dist` 빌드 (EC2의 nginx가 그대로 보여 줌) |
+| 백엔드 + AWS | API 서버, DB, 로그인(JWT), 파일 업로드(글만 뽑아 저장), 메일 알림(SES), EC2 배포 |
 | AI | 공고 적합도 계산, 이력서 맞춤 수정, 포트폴리오 피드백, 희망 기업 분석 (LLM) |
 
 ## 기술 스택
@@ -42,6 +42,7 @@ npm run lint      # 코드 검사
 src/
 ├── api/          # 요청 함수. client.ts(axios 인스턴스), dto.ts(서버 응답 타입), adapters.ts(서버→화면 변환), 기능별 파일(jobs.ts 등)
 ├── components/   # 공통 컴포넌트 (Layout, 버튼, 카드, 태그 등)
+├── hooks/        # 여러 화면이 같이 쓰는 훅 (useSaveJob)
 ├── mocks/        # MSW 가짜 API. data.ts(가짜 데이터), handlers.ts(가짜 응답), browser.ts
 ├── pages/        # 화면 단위 컴포넌트
 ├── types/        # 화면용 데이터 타입. 백엔드 필드명이 바뀌어도 여기는 고치지 않는다 (api/dto.ts·adapters.ts만 고침)
@@ -54,16 +55,19 @@ src/
 
 | # | 화면 | 주소 | 기능 ID | 상태 |
 |---|---|---|---|---|
-| 1 | 로그인 / 회원가입 | `/login` | F-01 | 준비 중 |
-| 2 | 내 정보 등록·수정 | `/profile` | F-01 | 준비 중 |
-| 3 | 맞춤 공고 목록 | `/jobs` | F-03 | 디자인 적용 완료 (가짜 API) |
-| 4 | 공고 상세 | `/jobs/:id` | F-02, F-03 | 화면 완료 (가짜 API, A7) |
-| 5 | 이력서 수정 결과 | `/resumes/:id` | F-04 | 준비 중 |
-| 6 | 포트폴리오 피드백 | `/portfolio` | F-05 | 준비 중 |
-| 7 | 관심 공고 관리 | `/saved` | F-08 | 준비 중 |
-| 8 | 알림 설정 | `/settings/notifications` | F-06 | 준비 중 |
-| 9 | 희망 기업 맞춤 설계 | `/companies` | F-07 | 준비 중 |
-| 10 | 메인 대시보드 | `/` | 종합 | 디자인 적용 완료 (가짜 API, A23) |
+| 1 | 로그인 / 회원가입 | `/login` | F-01 | 완료 (BE 연결, 401 처리, 헤더 로그아웃) |
+| 2 | 내 정보 등록·수정 | `/profile` | F-01 | 완료 (BE 연결: 프로필, 이력서·포트폴리오 파일) |
+| 3 | 맞춤 공고 목록 | `/jobs` | F-03 | 디자인 적용 완료 (BE 연결) |
+| 4 | 공고 상세 | `/jobs/:id` | F-02, F-03 | 화면 완료 (BE 연결, fitScore null이면 '-') |
+| 5 | 이력서 맞춤 수정 시작 | `/resumes/tailor?jobId=` | F-04 | 완료 (BE 연결. 마감 알림 메일의 링크라 주소를 바꾸면 BE에 알림) |
+| 5 | 이력서 수정 결과 | `/resumes/:id` | F-04 | 완료 (BE 연결) |
+| 6 | 포트폴리오 피드백 요청 | `/portfolio` | F-05 | 완료 (BE 연결) |
+| 6 | 포트폴리오 피드백 결과 | `/portfolio/reviews/:id` | F-05 | 완료 (BE 연결) |
+| 7 | 관심 공고 관리 | `/saved` | F-08 | 완료 (BE 연결, 카드의 관심 저장도 연결) |
+| 8 | 알림 설정 | `/settings/notifications` | F-06 | 완료 (BE 연결) |
+| 9 | 희망 기업 맞춤 설계 | `/companies` | F-07 | 완료 (BE 연결: 희망 기업, 준비도, 준비 계획 만들기) |
+| 9 | 희망 기업 준비 계획 | `/companies/plans/:id` | F-07 | 완료 (BE 연결) |
+| 10 | 메인 대시보드 | `/` | 종합 | 디자인 적용 완료 (BE 연결, A23) |
 
 화면을 완성하면 이 표의 "상태"를 갱신한다.
 
@@ -71,7 +75,8 @@ src/
 
 | 파일 | 용도 |
 |---|---|
-| `components/Layout.tsx` | 헤더(로고·메뉴·검색·알림·내 정보), 본문 영역, 푸터 |
+| `components/Layout.tsx` | 헤더(로고·메뉴·알림·내 정보·로그아웃), 본문 영역, 푸터 |
+| `components/RequireAuth.tsx` | 토큰이 없으면 `/login?next=...`로 보냄. `/login` 말고 모든 화면을 감쌈 |
 | `components/Logo.tsx` | moajob 로고 |
 | `components/Icon.tsx` | 선 아이콘 모음. 새 아이콘은 `PATHS`에 추가 |
 | `components/JobCard.tsx` | 공고 카드 (적합도, 기술 태그, D-day, 관심 저장) |
@@ -81,7 +86,14 @@ src/
 | `components/SectionHeader.tsx` | 묶음 제목 + 전체보기 링크 |
 | `components/QuickMenu.tsx` | 홈의 기능 바로가기 |
 | `components/CompanyCard.tsx` | 희망 기업 카드 |
+| `components/TagInput.tsx` | Enter로 항목을 넣는 태그 입력 (중복·개수·글자 수 검사, 한글 조합 중 Enter 무시) |
+| `components/DocumentCard.tsx` | 내 이력서·포트폴리오 파일 올리기·다시 올리기·삭제, 뽑은 글 보기 |
 | `components/StateViews.tsx` | 로딩 스켈레톤, 에러, 빈 목록 화면 |
+| `components/AiProgress.tsx` | AI 요청 중 화면 (지난 초, 바뀌는 진행 문구) |
+| `components/Panel.tsx` | 제목 있는 흰 상자(`Panel`)와 점 목록(`BulletList`) |
+| `components/HistoryList.tsx` | 지난 기록 목록 (이력서 수정·포트폴리오 피드백·준비 계획) |
+| `components/BackLink.tsx` | 결과 화면 위의 "← 돌아가기" 링크 |
+| `hooks/useSaveJob.ts` | 관심 공고 저장·해제 (바로 반영, 실패하면 되돌림) |
 | `utils/dday.ts` | 마감일 → D-day 계산 |
 | `utils/tint.ts` | 회사·아이콘 색 조합 |
 
@@ -94,7 +106,8 @@ src/
 3. `src/api/adapters.ts`에 서버 응답 → 화면용으로 바꾸는 함수 추가 (빈 값 기본값, 날짜 형식, id 문자열화 등)
 4. `src/api/`에 요청 함수 추가. 응답을 adapter로 바꿔서 반환한다 (반드시 `api` 인스턴스 사용, axios를 새로 만들지 않는다)
 5. `src/mocks/data.ts`에 가짜 데이터(**DTO 타입**), `src/mocks/handlers.ts`에 가짜 응답 추가
-   - 주소는 `` `${import.meta.env.VITE_API_URL}/경로` `` 형식
+   - 주소는 `` `${import.meta.env.VITE_API_URL}/api/경로` `` 형식. 로그인이 필요한 API는 토큰이 없으면 `401 UNAUTHORIZED`를 돌려준다 (기존 핸들러의 `authUser` 참고)
+   - 에러는 실제 서버처럼 `{ code, message }` 모양 (`fail()` 사용)
    - LLM을 쓰는 요청(이력서 수정, 포트폴리오 피드백, 희망 기업 분석)은 `delay()`로 3~5초 지연하고 "진행 중 → 완료" 상태를 흉내 낸다
 6. 화면에서 `useQuery` / `useMutation`으로 사용 (`src/pages/JobListPage.tsx`가 예시)
 
@@ -139,22 +152,41 @@ src/
 
 | 이름 | 개발 (`.env.development`) | 배포 (`.env.production`) |
 |---|---|---|
-| `VITE_API_URL` | `http://localhost:8080` (백엔드 담당에게 확인) | 배포 시점에 채움 |
-| `VITE_USE_MOCK` | `true`면 MSW 가짜 API 사용 | `false` |
+| `VITE_API_URL` | 빈 값 (Vite 프록시가 `/api`를 `localhost:8080`으로 넘김) | 빈 값 (같은 주소의 nginx가 `/api`를 BE로 넘김) |
+| `VITE_USE_MOCK` | `true`면 MSW 가짜 API 사용, 로컬 BE에 붙일 때 `false` | `false` |
 
-백엔드가 준비되면 `VITE_USE_MOCK=false`로 바꾸고 `VITE_API_URL`만 실제 주소로 바꾼다.
+API는 항상 `/api/...` **상대 경로**로 부른다. 개발은 `vite.config.ts`의 `server.proxy`, 배포는 nginx가 BE로 넘겨서 CORS 설정이 필요 없다.
 새 환경 변수를 만들면 `src/vite-env.d.ts`에도 이름을 추가한다 (등록하지 않은 이름은 타입 오류).
+
+## 백엔드 연결에서 정해진 것
+
+기준 문서는 `../moajob_BE/docs/API.md`(API 명세)와 `../moajob_BE/docs/DEPLOY.md`(배포)다. 필드 이름·형식은 이 문서를 따른다.
+
+- 로그인: 자체 JWT. `POST /api/auth/login`의 `accessToken`을 `localStorage.accessToken`에 저장하고 `client.ts`가 `Authorization: Bearer`로 붙인다. 7일 유효, 리프레시 토큰 없음
+- 401: `code`가 `UNAUTHORIZED`면 토큰을 지우고 `/login?next=지금주소`로 보낸다(`main.tsx`에서 등록). `INVALID_CREDENTIALS`는 로그인 화면이 문구만 보여 준다
+- 에러 응답은 항상 `{ code, message }`. 화면은 `code`로 나누고(`src/api/errors.ts`의 `getApiError`), `INVALID_REQUEST`의 `message`는 사용자에게 그대로 보여 줘도 된다
+- 파일 업로드: BE로 `multipart/form-data` 직접 전송(필드 `file`, 10MB 이하). BE는 글만 뽑아 저장하고 원본은 저장하지 않는다
+- LLM 요청(이력서 수정, 포트폴리오 피드백, 준비 계획): 바로 응답, 최대 120초. `client.ts` 타임아웃은 130초. 요청 중에는 버튼을 막는다(누를 때마다 AI 비용)
+- 공고 id에는 `#`이 들어 있다(`jumpit#55644284`). 주소에 넣을 때 항상 `encodeURIComponent`
+- 날짜: 추천 목록의 `deadline`은 UTC 시각, 공고 상세·관심 공고의 날짜는 한국 날짜(`YYYY-MM-DD`). `adapters.ts`의 `toDate`가 모두 한국 날짜로 맞춘다
+
+## 배포
+
+EC2 한 대에서 docker compose로 nginx · BE · AI 서버 · PostgreSQL을 띄운다(자세한 건 `../moajob_BE/docs/DEPLOY.md`).
+nginx가 `/`에는 이 저장소의 `dist`를, `/api/`는 BE로 넘긴다. FE 담당이 할 일은 `dist`를 만드는 것뿐이다.
+
+```bash
+# EC2의 ~/moajob/moajob_FE에서 (EC2에 Node를 설치하지 않고 도커로 빌드)
+git pull
+docker run --rm -v "$PWD":/app -w /app node:22 sh -c "npm ci && npm run build"
+# nginx 재시작은 필요 없다
+```
 
 ## 아직 정해지지 않은 것 (팀 회의에서 결정 예정)
 
 결정되면 이 목록에서 지우고 위 내용에 반영한다.
 
-- 로그인 방식: 자체 JWT 또는 AWS Cognito
-- 파일 업로드: 백엔드로 직접 전송 또는 S3 presigned URL
-- 알림 채널: 이메일(SES)만 또는 웹 푸시 포함
-- API 필드 이름과 응답 형식 (`src/api/dto.ts`는 현재 프론트가 임시로 정한 이름)
-- LLM 응답 처리 방식: 바로 응답, 작업 id로 상태 조회, 스트리밍 중 선택
-- 프론트 배포: S3 + CloudFront 또는 Amplify
+- 알림 채널: 이메일(SES)만 또는 웹 푸시 포함 (지금 BE는 메일만 보낸다)
 
 ## 설치된 Claude Code 도구
 

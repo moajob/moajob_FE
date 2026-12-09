@@ -22,7 +22,8 @@ export interface RecommendationResponse {
 }
 
 // A7. 공고 상세 (화면용). 목록 카드 정보에 공고 본문이 더해집니다.
-export interface JobDetail extends JobSummary {
+export interface JobDetail extends Omit<JobSummary, 'fitScore'> {
+  fitScore: number | null // 0~100 정수. 추천 범위 밖 공고(마감 등)면 null → 화면에 '-'
   jobType: string // 직무 또는 고용 형태 (예: 정규직, 정보보안 담당자). 없으면 빈 문자열
   education: string // 학력 조건. 없으면 빈 문자열
   salary: string // 급여. 없으면 빈 문자열

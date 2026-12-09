@@ -5,7 +5,7 @@ import Icon, { type IconName } from './Icon'
 // 홈 상단의 기능 바로가기. 한눈에 어떤 기능이 있는지 보여 줍니다.
 const MENUS: { label: string; to: string; icon: IconName; tint: Tint }[] = [
   { label: '맞춤 공고', to: '/jobs', icon: 'list', tint: 'blue' },
-  { label: '이력서 맞춤 수정', to: '/jobs', icon: 'resume', tint: 'green' },
+  { label: '이력서 맞춤 수정', to: '/resumes/tailor', icon: 'resume', tint: 'green' },
   { label: '포트폴리오 피드백', to: '/portfolio', icon: 'chat', tint: 'violet' },
   { label: '관심 공고', to: '/saved', icon: 'bookmark', tint: 'pink' },
   { label: '마감 알림', to: '/settings/notifications', icon: 'clock', tint: 'orange' },
