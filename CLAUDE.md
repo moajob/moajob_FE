@@ -75,7 +75,7 @@ src/
 
 | 파일 | 용도 |
 |---|---|
-| `components/Layout.tsx` | 헤더(로고·메뉴·검색·알림·내 정보·로그아웃), 본문 영역, 푸터 |
+| `components/Layout.tsx` | 헤더(로고·메뉴·알림·내 정보·로그아웃), 본문 영역, 푸터 |
 | `components/RequireAuth.tsx` | 토큰이 없으면 `/login?next=...`로 보냄. `/login` 말고 모든 화면을 감쌈 |
 | `components/Logo.tsx` | moajob 로고 |
 | `components/Icon.tsx` | 선 아이콘 모음. 새 아이콘은 `PATHS`에 추가 |

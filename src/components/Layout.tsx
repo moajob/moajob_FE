@@ -50,13 +50,6 @@ export default function Layout() {
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-0 sm:gap-1 md:ml-0">
-            <button
-              type="button"
-              aria-label="검색"
-              className="flex size-11 items-center justify-center rounded-control text-ink-700 hover:bg-fill"
-            >
-              <Icon name="search" size={22} />
-            </button>
             <Link
               to="/settings/notifications"
               aria-label="알림"
